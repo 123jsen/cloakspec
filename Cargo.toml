@@ -12,6 +12,7 @@ readme = "README.md"
 include = [
     "/src/**/*.rs",
     "/schemas/*.json",
+    "/examples/terminal.html",
     "/examples/terraform/main.tf",
     "/examples/login/*",
     "/examples/enforcement/*",

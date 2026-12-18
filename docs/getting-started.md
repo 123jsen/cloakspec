@@ -4,7 +4,7 @@ Pick one application and identify the client, the user and the value the applica
 
 ## Start from an invented realm
 
-Start at the repository root. Copy the synthetic files to a scratch directory so the commands below can write new files safely. This synthetic realm has a public client, an invented group and one enabled user. It has no passwords or client secrets. Keep the approved copy unchanged.
+Start in the extracted archive or at the repository root. Copy the synthetic files to a scratch directory so the commands below can write new files safely. This synthetic realm has a public client, an invented group and one enabled user. It has no passwords or client secrets. Keep the approved copy unchanged.
 
 ```sh
 work=$(mktemp -d)

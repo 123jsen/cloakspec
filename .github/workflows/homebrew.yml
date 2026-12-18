@@ -1,0 +1,37 @@
+name: Homebrew installation
+on:
+  push:
+    branches: [main]
+    paths: ['Formula/**', '.github/workflows/homebrew.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install the published tap on Apple silicon
+    if: github.ref == 'refs/heads/main' && github.repository == '123jsen/cloakspec'
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_ANALYTICS: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      HOMEBREW_MAKE_JOBS: '2'
+    steps:
+      - name: Add the public tap
+        run: |
+          brew tap 123jsen/tap https://github.com/123jsen/cloakspec.git
+          if brew help trust >/dev/null 2>&1; then
+            brew trust --formula 123jsen/tap/cloakspec
+          fi
+      - name: Install and exercise a failing and repaired fixture
+        run: |
+          brew install 123jsen/tap/cloakspec
+          cloakspec --version
+          brew test 123jsen/tap/cloakspec
+      - name: Verify removal
+        run: |
+          exe=$(command -v cloakspec)
+          brew uninstall 123jsen/tap/cloakspec
+          test ! -e "$exe" && test ! -L "$exe"

@@ -43,26 +43,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: cargo build --locked
-      - name: First run, guided input and repair
-        run: |
-          ./demo.sh
-          python3 scripts/product_checks.py
-          python3 scripts/first_use.py --bin-dir target/debug
-          python3 scripts/journey.py target/debug/cloakspec
-          python3 scripts/guided_checks.py target/debug/cloakspec
-      - name: Report delivery and approved changes
-        run: |
-          python3 scripts/consumer.py --binary target/debug/cloakspec
-          python3 scripts/evidence_checks.py target/debug/cloakspec
-      - name: Token, permission and application failures
-        run: |
-          python3 scripts/cloakspec_faults.py --binary target/debug/cloakspec
-          python3 scripts/surface_faults.py --binary target/debug/cloakspec
-          python3 scripts/permission_faults.py --binary target/debug/cloakspec
-          python3 scripts/preview_checks.py --binary target/debug/cloakspec
-          python3 scripts/worker_checks.py target/debug/cloakspec
-          python3 scripts/fixture_checks.py
+      - run: ./scripts/check.sh --cli
 
   docs:
     name: Guides, schemas and workflow safeguards
@@ -74,8 +55,46 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: python3 -m pip install -r scripts/requirements.txt
-      - run: python3 scripts/site.py "$RUNNER_TEMP/guides"
-      - run: python3 scripts/workflow_checks.py
-      - run: python3 scripts/lab_checks.py
-      - run: cargo build --locked
-      - run: python3 scripts/editor_checks.py --binary target/debug/cloakspec
+      - run: ./scripts/check.sh --docs
+
+  action:
+    name: Review fixtures with the composite action
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
+        id: allowed
+        with:
+          suite: examples/suite.yaml
+          baseline: examples/baseline.json
+          candidate: examples/intended.json
+          intent: examples/intent.yaml
+      - uses: ./
+        id: regression
+        continue-on-error: true
+        with:
+          suite: examples/suite.yaml
+          baseline: examples/baseline.json
+          candidate: examples/mixed.json
+          intent: examples/intent.yaml
+      - uses: ./
+        id: invalid
+        continue-on-error: true
+        with:
+          suite: examples/suite.yaml
+          baseline: examples/baseline.json
+          candidate: examples/does-not-exist.json
+      - name: Check the three outcomes
+        env:
+          PASS: ${{ steps.allowed.outputs.result }}
+          FAIL: ${{ steps.regression.outputs.result }}
+          ERROR: ${{ steps.invalid.outputs.result }}
+          CODES: ${{ format('{0}{1}{2}', steps.allowed.outputs.exit-code, steps.regression.outputs.exit-code, steps.invalid.outputs.exit-code) }}
+          BLOCKED: ${{ steps.regression.outcome == 'failure' && steps.invalid.outcome == 'failure' }}
+        run: |
+          test "$PASS/$FAIL/$ERROR" = passed/regression/incomplete
+          test "$CODES" = 012
+          test "$BLOCKED" = true

@@ -2,7 +2,46 @@
 
 This walkthrough needs an installed CloakSpec CLI, a POSIX shell, `awk` and a fresh directory. Your project can use its own language and build system. The review consumes one candidate JSON object keyed by case name, plus three independently reviewed policy files. All labels and values in this exercise are synthetic.
 
-[Install from source](../README.md#install-from-source) for the local example. The GitHub Actions template builds the CLI from a commit you select.
+[Install the CLI](../README.md#install) for the local exercise. For GitHub Actions, choose the packaged Action below or the full source-build template.
+
+## Use the GitHub Action
+
+Use `123jsen/cloakspec@action-v1` on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action reads files already in the workspace. It downloads the matching v0.9.0-rc.4 binary from GitHub Releases into a temporary directory, runs an offline fixture review and removes the executable. It needs no token, Rust, Docker or running Keycloak. It trusts the published release assets. For a reviewed source build, use the [consumer workflow](../examples/ci/consumer.yml).
+
+To try it, run `cloakspec init policy` and copy `policy/intended.json` to `candidate.json` in a practice repository. Commit the example files and save this workflow as `.github/workflows/permissions.yml` on the trusted default branch. Run it with **Run workflow** on that branch.
+
+```yaml
+name: Review permissions
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: 123jsen/cloakspec@action-v1
+        id: review
+        with:
+          suite: policy/suite.yaml
+          baseline: policy/baseline.json
+          candidate: candidate.json
+          intent: policy/intent.yaml
+```
+
+The first run passes. Repeat with `policy/mixed.json` as the candidate to see the unplanned grant. Omit `intent` when you expect no changes. The other three inputs are required. Give each input a workspace-relative path to a nonempty regular file up to 1 MiB. Absolute paths, parent traversal and symlinks are rejected.
+
+| Step output `result` | `exit-code` | Job behavior |
+|---|---|---|
+| `passed` | `0` | Continue. |
+| `regression` | `1` | Fail and show the affected cases in the step summary. |
+| `incomplete` | `2` | Fail on missing or invalid inputs, download problems or an incomplete review. |
+
+For example, read `${{ steps.review.outputs.result }}` in a later step with `if: always()`. Treat missing outputs as incomplete. Keep the review step blocking. The summary includes labels and expectations from your suite. Use synthetic data.
+
+For untrusted pull requests, pin the Action to a reviewed commit. Fetch the suite, baseline and approvals from the trusted base revision and only the candidate data from the proposed revision. Use the [consumer workflow](../examples/ci/consumer.yml) as a reference for retrieving these files without executing the proposal. Never check out a pull request head in a privileged workflow.
 
 ## Rehearse the decision locally
 

@@ -27,9 +27,9 @@ jobs:
       - id: plan
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            python3 scripts/release_plan.py --tag "$GITHUB_REF" --revision "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            python3 scripts/release/release_plan.py --tag "$GITHUB_REF" --revision "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           else
-            python3 scripts/release_plan.py >> "$GITHUB_OUTPUT"
+            python3 scripts/release/release_plan.py >> "$GITHUB_OUTPUT"
           fi
 
   checks:
@@ -67,7 +67,7 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then
             ./scripts/check.sh --bookworm
           else
-            ./scripts/check.sh
+            ./scripts/check.sh --native
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -91,7 +91,7 @@ jobs:
           path: bundles
           pattern: native-*
           merge-multiple: true
-      - run: python3 scripts/release_plan.py --verify bundles
+      - run: python3 scripts/release/release_plan.py --verify bundles
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:

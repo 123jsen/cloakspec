@@ -2,9 +2,11 @@
 
 A manager, a viewer and a background worker can all read invoices. Only the manager may issue refunds. You will catch two unexpected grants, repair the example and check what happens when someone deletes a test.
 
+For a token example, open the [offline terminal replay](../examples/terminal.html) from the checkout or the offline guides and step through the repair.
+
 ## Run the offline example
 
-[Install CloakSpec](../README.md#install-from-source) and switch to an empty directory. The following checks work offline.
+[Install CloakSpec](../README.md#install) and switch to an empty directory. The following checks work offline.
 
 ```sh
 cloakspec init --example permissions

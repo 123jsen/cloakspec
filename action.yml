@@ -1,0 +1,39 @@
+name: CloakSpec
+description: Review a proposed Keycloak fixture against an approved suite and baseline
+author: 123jsen
+branding:
+  icon: shield
+  color: blue
+inputs:
+  suite:
+    description: Workspace-relative path to the trusted suite
+    required: true
+  baseline:
+    description: Workspace-relative path to approved JSON observations
+    required: true
+  candidate:
+    description: Workspace-relative path to proposed JSON observations
+    required: true
+  intent:
+    description: Optional workspace-relative path to reviewed change approvals
+    required: false
+    default: ''
+outputs:
+  result:
+    description: passed, regression or incomplete
+    value: ${{ steps.review.outputs.result }}
+  exit-code:
+    description: '0 for success, 1 for a regression, 2 for an incomplete review'
+    value: ${{ steps.review.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - name: Compare Keycloak observations
+      id: review
+      shell: bash
+      env:
+        REVIEW_SUITE: ${{ inputs.suite }}
+        REVIEW_BASELINE: ${{ inputs.baseline }}
+        REVIEW_CANDIDATE: ${{ inputs.candidate }}
+        REVIEW_INTENT: ${{ inputs.intent }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action/review.sh"

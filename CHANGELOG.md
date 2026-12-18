@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Start with a [binary download or Homebrew](README.md#install). Try the offline example without a checkout.
+- Run a fixture review with the [GitHub Action](docs/ci.md#use-the-github-action) and read its job summary.
+- Run contributor checks through one [test command](CONTRIBUTING.md#check-a-change). Python tests now live under `testing/`.
+
 - Inspect the CLI checks, live Keycloak results and dependency audits from the README. [Repeat a failing version](docs/compatibility.md#repeat-a-live-check) without running the entire matrix.
 - [Rehearse native installation](CONTRIBUTING.md#rehearse-a-release) on Linux and macOS for x86-64 and ARM64. Release tags prepare a draft for manual review.
 

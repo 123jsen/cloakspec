@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Repair a missing audience · CloakSpec</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f5f5ed;color:#152c2b;font:17px/1.5 system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:clamp(20px,5vw,62px) 20px}
+header,nav,aside{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;font-size:14px}
+strong{font-size:21px;letter-spacing:-.6px}
+strong:before{content:"✓";display:inline-grid;place-items:center;margin-right:8px;width:30px;height:30px;background:#175b50;border-radius:9px;color:#c0f98d}
+h1{font-size:clamp(32px,5.5vw,53px);line-height:1.1;letter-spacing:-.045em;margin:36px 0 16px}
+p{max-width:72ch}
+button{background:transparent;border:1px solid #a3b6ad;color:inherit;font:inherit;font-weight:600;border-radius:9px;padding:8px 14px;cursor:pointer}
+button:hover,button:focus-visible{background:#e2edda}
+button:disabled{opacity:.5;cursor:default}
+button[aria-current=true],#play{background:#175b50;color:#fff;border-color:#175b50}
+nav{font-size:15px;margin:27px 0 16px;gap:6px}
+article{background:#142529;color:#f0f7ec;border-radius:14px;overflow:hidden;margin:12px 0}
+h2{font-size:15px;padding:12px 20px;border-bottom:1px solid #426162;margin:0;color:#acc6c8}
+code,pre{font:clamp(13px,1.8vw,16px)/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+pre{padding:19px;margin:0;white-space:pre-wrap}
+article code{color:#bcf694;display:block;font-weight:600;margin:18px 19px 0}
+article footer{padding:13px 19px;background:#22383c;color:#d4e5df}
+.bad{color:#ffbc8e}.good{color:#abefb7}
+aside{font-size:15px;margin-top:18px}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+small{display:block;margin-top:20px;color:#44605e}
+</style>
+<main>
+<header><strong>CloakSpec</strong><span>Offline replay · 0.9.0-rc.4</span></header>
+<h1>Repair a missing audience</h1>
+<p>A service token needs <code>dashboard</code> in its audience. Follow the command output from the first failing check to the fix.</p>
+<nav aria-label="Jump to a step"></nav>
+<section aria-live="polite">
+<article>
+<h2>1 · Create the test</h2>
+<code>$ cloakspec init</code>
+<pre>Created the offline audience project in cloakspec-example.
+  cloakspec test cloakspec-example
+Expect a failing case (exit 1). Add "dashboard" to Service.aud in cloakspec-example/candidate.json and repeat the command.
+To check an intentional change, run
+  cloakspec review cloakspec-example/suite.yaml --before cloakspec-example/baseline.json --after cloakspec-example/intended.json --intent cloakspec-example/intent.yaml</pre>
+<footer>Start in an empty directory. The command writes synthetic observations and the rules for checking them.</footer>
+</article>
+<article>
+<h2>2 · Find the regression</h2>
+<code>$ cloakspec test</code>
+<pre>Claims only. No permission rules or approved changes applied.
+Offline fixtures only. No Keycloak or application requests.
+<span class="bad">FAIL   Service</span>
+       /aud: missing required audience dashboard (check client scopes and audience mappers)
+       unexpected: remove audience × 1 (observed labels hidden)
+One case failed. Compare candidate.json with baseline.json and the assertions in suite.yaml.</pre>
+<footer>Exit 1. The service lost an audience that the suite requires. Check the candidate before changing any expectations.</footer>
+</article>
+<article>
+<h2>3 · Restore the audience</h2>
+<code>cloakspec-example/candidate.json</code>
+<pre>  "Service": {
+<span class="bad">-   "aud": ["account"],</span>
+<span class="good">+   "aud": ["account", "dashboard"],</span>
+    …</pre>
+<footer>Edit the synthetic candidate only. In a real deployment, fix the client configuration and collect fresh observations.</footer>
+</article>
+<article>
+<h2>4 · Repeat the test</h2>
+<code>$ cloakspec test</code>
+<pre>Claims only. No permission rules or approved changes applied.
+Offline fixtures only. No Keycloak or application requests.
+<span class="good">PASS   Service</span>
+One case passed.</pre>
+<footer>Exit 0. The candidate satisfies the same assertion that caught the regression.</footer>
+</article>
+</section>
+<aside hidden><button id="play">Play</button><button id="prev">Back</button><button id="next">Next</button><output></output></aside>
+<small>Recorded CLI output with a condensed file edit. Use the arrow keys to step through it. This page runs offline and executes no commands.</small>
+</main>
+<script>
+const frames = Array.from(document.querySelectorAll('article'))
+const find = id => document.getElementById(id)
+const play = find('play'), prev = find('prev'), next = find('next')
+let current = 0, timer = null
+const tabs = ['1. Init','2. Fail','3. Repair','4. Pass'].map((label, i) => {
+  const button = document.createElement('button')
+  button.textContent = label
+  button.onclick = () => move(i)
+  document.querySelector('nav').append(button)
+  return button
+})
+function stop() {
+  clearInterval(timer)
+  timer = null
+  play.textContent = current === frames.length - 1 ? 'Replay' : 'Play'
+}
+function move(index, auto = false) {
+  current = Math.max(0,Math.min(frames.length - 1,index))
+  frames.forEach((frame, i) => {
+    frame.hidden = current !== i
+    tabs[i].setAttribute('aria-current', i === current ? 'true' : 'false')
+  })
+  prev.disabled = current === 0
+  next.disabled = current === frames.length - 1
+  document.querySelector('output').textContent = (current + 1) + ' / ' + frames.length
+  if (!auto || next.disabled) stop()
+}
+play.onclick = () => {
+  if (timer) return stop()
+  if (next.disabled) move(0)
+  play.textContent = 'Pause'
+  timer = setInterval(() => move(current + 1, true), 6000)
+}
+prev.onclick = () => move(current - 1)
+next.onclick = () => move(current + 1)
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key === 'ArrowLeft') move(current - 1)
+  if (e.key === 'ArrowRight') move(current + 1)
+})
+document.querySelector('aside').hidden = false
+move(0)
+</script>
+</html>

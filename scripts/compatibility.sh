@@ -26,7 +26,7 @@ if [ -n "${DOCKER_CONTEXT:-}" ] || [ "${DOCKER_HOST:-$CLOAKSPEC_DOCKER_HOST}" !=
     exit 2
 fi
 export DOCKER_HOST="$CLOAKSPEC_DOCKER_HOST"
-versions=$(python3 scripts/keycloak_versions.py --list "$@")
+versions=$(python3 testing/support/keycloak_versions.py --list "$@")
 binary=${CLOAKSPEC_BIN:-}
 if [ -z "$binary" ]; then
     binary=$(python3 scripts/build_cli.py)
@@ -43,8 +43,8 @@ for tag in $versions; do
     docker pull "quay.io/keycloak/keycloak:$tag"
     "$binary" realm doctor examples/surfaces/before-realm.json --docker --image-version "$tag"
     if [ "${1:-}" != --extended ]; then
-        python3 scripts/review_regressions.py --binary "$binary" --versions "$tag"
-        python3 scripts/permission_live.py --binary "$binary" --versions "$tag"
+        python3 -m testing.keycloak.review_regressions --binary "$binary" --versions "$tag"
+        python3 -m testing.keycloak.permission_live --binary "$binary" --versions "$tag"
         idle
     fi
     # Only review needs a second image for the oldest-to-default import.
@@ -55,7 +55,7 @@ run_group() {
     shift
     if [ "$group" != all ] && [ "$group" != "$name" ]; then return 0; fi
     for script in "$@"; do
-        python3 "scripts/$script.py" --binary "$binary"
+        python3 -m "testing.keycloak.$script" --binary "$binary"
     done
     idle
 }

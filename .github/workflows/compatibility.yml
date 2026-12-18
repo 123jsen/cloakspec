@@ -2,7 +2,7 @@ name: Keycloak compatibility
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'scripts/**', 'examples/**', 'Cargo.*', '.github/actions/**', '.github/workflows/compatibility.yml']
+    paths: ['src/**', 'scripts/**', 'testing/**', 'examples/**', 'Cargo.*', '.github/actions/**', '.github/workflows/compatibility.yml']
   schedule:
     - cron: '19 5 * * 2'
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - id: registry
         run: |
-          versions=$(python3 scripts/keycloak_versions.py)
+          versions=$(python3 testing/support/keycloak_versions.py)
           echo "matrix=$versions" >> "$GITHUB_OUTPUT"
 
   live:

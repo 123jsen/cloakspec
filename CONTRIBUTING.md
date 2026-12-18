@@ -22,40 +22,57 @@ Start with a small example that uses invented data. Include the command, what yo
 | Walkthrough | `src/project.rs` and `src/starter.rs` | Run the same real test from inside each starter and from its parent directory. |
 | Explanation | `src/output.rs` for presentation, `src/diagnose.rs` for configuration hints | Check expected and observed decisions without printing raw labels, claims or credentials. |
 
-To check the installed experience from a source checkout, use the executable Cargo reports. These commands honor a custom target directory from the environment or Cargo configuration.
-
-```sh
-binary=$(python3 scripts/build_cli.py)
-python3 scripts/journey.py "$binary"
-```
-
-This test isolates the binary from PATH tools and tries an omitted check, a second policy change and an extra subject. The installed CLI needs none of the test harness.
-
 ## Check a change
 
-Use Rust 1.94.1 with rustfmt and Clippy, Git, a POSIX shell and Python 3.12 or newer. In a Python virtual environment, run these commands from the checkout.
+Use Rust 1.94.1 with rustfmt and Clippy, a C compiler, Git, a POSIX shell and Python 3.12 or newer. In a fresh Python virtual environment, run these commands from the repository root.
 
 ```sh
 python3 -m pip install -r scripts/requirements.txt
-python3 scripts/workflow_checks.py
-cargo fmt --all -- --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
-./demo.sh
 ./scripts/check.sh
 ```
 
-The last command packages the source, reruns tests from the extracted crate, installs a native executable and exercises it in another Git repository. Pass `--bookworm` on a dedicated Linux x86-64 or ARM64 Docker host to build for Debian 12. Output goes to `target/dist` or the selected Cargo target directory. The bundle check reads the archive before installation. It rejects builder account metadata and embedded checkout, staging or Cargo registry paths. If it fails, inspect the named entry and compiler flags before distributing the file.
+This runs the offline test groups, builds the documentation, tests a fresh source package and installs the native archive in an isolated directory. Dependency downloads need network access. The default run uses no Docker daemon or live issuer. On Linux it also tests the GitHub Action with a local archive. Use a narrower command to repeat a failed group.
 
-After changing live collection, run `python3 scripts/worker_checks.py "$binary"`. A local source blocks until all requested workers have connected and returns responses out of order. It also tests an incomplete final response and a clean retry. No Docker daemon or credentials are needed.
+| Command | Coverage |
+|---|---|
+| `./scripts/check.sh --cli` | First use, guided input, regression controls, CI summaries and a second policy change. |
+| `./scripts/check.sh --docs` | Guides, workflow safeguards, isolated socket checks, schemas and the Action on Linux. |
+| `./scripts/check.sh --native` | Rust, CLI and native archive checks without the documentation dependencies. |
+| `./scripts/check.sh --bookworm` | The native group with a Debian 12 build on a dedicated Linux x86-64 or ARM64 Docker host. |
+| `./scripts/check.sh --live 26.8.3` | One [live compatibility job](docs/compatibility.md#repeat-a-live-check) on an isolated Linux daemon. |
 
-After changing input types, run `python3 scripts/editor_checks.py --binary "$binary"` with PyYAML and jsonschema installed. It compares the embedded schemas to the checked-in copies and checks the same accepted and rejected examples in a Draft 2020-12 validator and the CLI. Use `--previous PATH` to check that shipped examples also work with a prior version.
+The package goes to `target/dist` or the selected Cargo target directory. Archive tests reject builder account metadata and embedded checkout, staging or Cargo registry paths.
+
+### Find a test
+
+The Rust application lives in `src/` with integration tests in `tests/`. Python drives the installed executable and the external test services. Run Python modules from the repository root so local imports resolve.
+
+| Directory | What belongs here |
+|---|---|
+| `testing/e2e/` | First use, installation, consumer workflows and the GitHub Action. |
+| `testing/regression/` | Fault injection, report integrity, schema and workflow checks. |
+| `testing/keycloak/` | Disposable issuers, policy evaluation, login and application integration. |
+| `testing/stress/` | Large generated suites and parallel workers. |
+| `testing/support/` | Shared test fixtures, version selection and CLI helpers. |
+| `scripts/docs/`, `scripts/release/` | Site generation, package creation and release checks. |
+| `scripts/action/` | The composite Action's Linux runner. |
+
+To run one installed walkthrough outside the checkout, build the executable and pass its actual path.
+
+```sh
+binary=$(python3 scripts/build_cli.py)
+python3 -m testing.e2e.journey "$binary"
+```
+
+After changing live collection, run `python3 -m testing.regression.worker_checks "$binary"`. A local source blocks until all requested workers have connected and returns responses out of order. It also tests an incomplete final response and a clean retry. No Docker daemon or credentials are needed.
+
+After changing input types, run `python3 -m testing.regression.editor_checks --binary "$binary"` with PyYAML and jsonschema installed. It compares the embedded schemas to the checked-in copies and checks the same accepted and rejected examples in a Draft 2020-12 validator and the CLI. Use `--previous PATH` to check that shipped examples also work with a prior version.
 
 Run the [live checks](docs/compatibility.md#repeat-a-live-check) only with reviewed code and an isolated Linux Docker daemon. Never give candidate code access to a shared Docker daemon.
 
 ## Read the GitHub checks
 
-- [CLI checks](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml) run on pull requests and pushes to `main`. Open the failing job for formatting, Rust tests and packaging, CLI behavior or documentation and schemas. These jobs use synthetic fixtures and local test servers.
+- [CLI checks](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml) run on pull requests and pushes to `main`. Open the failing job for formatting, Rust tests and packaging, CLI behavior, documentation and schemas, or the composite Action. The Action smoke test downloads the published Linux executable and checks all three outcomes.
 - [Dependency security](https://github.com/123jsen/cloakspec/actions/workflows/security.yml) checks relevant pull requests and pushes to `main`, then repeats weekly. To reproduce, install `cargo-audit` 0.23.0 and `pip-audit` 2.10.1. Run `cargo audit --deny warnings` and `pip-audit --strict -r scripts/requirements.txt`. Dependabot checks Cargo, Python and GitHub Actions weekly.
 - [Keycloak compatibility](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml) runs after relevant changes reach `main`, weekly and on request. A passing pull request alone gives no evidence about a live issuer. Open the job for the affected Keycloak version, client profiles, policy review or application.
 
@@ -65,11 +82,13 @@ From [Native builds and release draft](https://github.com/123jsen/cloakspec/acti
 
 For a release, the maintainer pushes a tag matching `v` followed by the exact version in `Cargo.toml`. Its commit must be on the history of `main`. The tag triggers fresh CLI, dependency, live and native checks. If all pass and the tag still points to the same commit, the workflow creates a GitHub draft with the four archives. Versions such as `0.9.0-rc.4` produce a prerelease draft. Review the notes, version and downloads before publishing manually. Cargo registry publishing stays disabled.
 
+After publishing, update the four README links, Homebrew formula and Action download version together. The formula should select the release tag and its exact Git revision. In a clean Homebrew environment follow the README, then run `brew test 123jsen/tap/cloakspec`. The `action-v1` tag names the composite Action separately from CLI version tags. Review its compatibility before updating it.
+
 ## Preview the documentation
 
-From a source checkout with Python 3.12 or later and `markdown-it-py` 3 or 4 installed, run `python3 scripts/site.py preview` and open `preview/index.html`. Use a new destination. The build checks links, fragments and metadata. It defaults to local pages marked `noindex`. Search and code copying work offline.
+From a source checkout with Python 3.12 or later and `markdown-it-py` 3 or 4 installed, run `python3 -m scripts.docs.site preview` and open `preview/index.html`. Use a new destination. The build checks links, fragments and metadata. It defaults to local pages marked `noindex`. Search and code copying work offline.
 
-With Playwright and Google Chrome installed, run `python3 scripts/site_check.py preview` to check mobile and desktop widths in a temporary offline profile. For release preparation the optional `--base-url` accepts a final HTTPS documentation root ending in a slash. It generates canonical links and a sitemap. Neither command publishes anything.
+With Playwright and Google Chrome installed, run `python3 -m scripts.docs.site_check preview` to check mobile and desktop widths in a temporary offline profile. For release preparation the optional `--base-url` accepts a final HTTPS documentation root ending in a slash. It generates canonical links and a sitemap. Neither command publishes anything.
 
 ## Review criteria
 
@@ -86,24 +105,24 @@ Run `cargo test --locked` for offline checks including malformed permissions, id
 
 ```sh
 binary=$(python3 scripts/build_cli.py)
-python3 scripts/bindings_live.py --binary "$binary"
-python3 scripts/enforcement_live.py --binary "$binary"
+python3 -m testing.keycloak.bindings_live --binary "$binary"
+python3 -m testing.keycloak.enforcement_live --binary "$binary"
 ```
 
-Run one script at a time. Unset `DOCKER_CONTEXT` before the first live check. Run `python3 scripts/lab_checks.py` to check socket selection with a fake Docker executable. Check that the dedicated daemon has no test resources left. The [workflow guide](docs/workflows.md#test-a-denied-post-for-side-effects) explains the synthetic example, the protocol and its limits.
+Run one script at a time. Unset `DOCKER_CONTEXT` before the first live check. Run `python3 -m testing.regression.lab_checks` to check socket selection with a fake Docker executable. Check that the dedicated daemon has no test resources left. The [workflow guide](docs/workflows.md#test-a-denied-post-for-side-effects) explains the synthetic example, the protocol and its limits.
 
 Choose the smallest regression test for your change. Use the same `--binary "$binary"` argument as above. Run these from the source checkout. Replace 26.8.3 with another supported version to repeat a versioned test.
 
 | Behavior | Script and additional arguments |
 |---|---|
-| Signed login, refresh rotation and required actions | `scripts/login_live.py` |
-| Moving an optional mapper into a default scope | `scripts/scope_promotion.py --version 26.8.3` |
-| Two intentional grants and a cross-tenant leak | `scripts/tenant_live.py --version 26.8.3` |
-| Access token, ID token and UserInfo repairs | `scripts/token_recovery.py --version 26.8.3` |
-| Cancellation during cleanup and a second job | `scripts/overlap_live.py` |
-| Interrupted setup with unrelated resources preserved | `scripts/migration_live.py --only faults` |
-| Database upgrades including a custom provider | `scripts/migration_live.py --only pairs` |
+| Signed login, refresh rotation and required actions | `python3 -m testing.keycloak.login_live` |
+| Moving an optional mapper into a default scope | `python3 -m testing.keycloak.scope_promotion --version 26.8.3` |
+| Two intentional grants and a cross-tenant leak | `python3 -m testing.keycloak.tenant_live --version 26.8.3` |
+| Access token, ID token and UserInfo repairs | `python3 -m testing.keycloak.token_recovery --version 26.8.3` |
+| Cancellation during cleanup and a second job | `python3 -m testing.keycloak.overlap_live` |
+| Interrupted setup with unrelated resources preserved | `python3 -m testing.keycloak.migration_live --only faults` |
+| Database upgrades including a custom provider | `python3 -m testing.keycloak.migration_live --only pairs` |
 
 For offline coverage only, omit `--version` for the scope and tenant scripts or pass `--offline` to the token script. For cancellation and upgrade tests, start with no containers, volumes or custom networks. Preload `postgres:16-alpine` and each Keycloak image listed in `src/keycloak.txt` on that daemon. The provider test also needs a JDK with `javac --release 21` and `jar`.
 
-Run `python3 -B scripts/fixture_checks.py` for an offline loopback check of the [optional application adapter](docs/workflows.md#test-an-api-that-owns-its-own-permissions). Preserve the original response code and body, restrict forwarding to a single approved route and release the test instance on errors.
+Run `python3 -B -m testing.regression.fixture_checks` for an offline loopback check of the [optional application adapter](docs/workflows.md#test-an-api-that-owns-its-own-permissions). Preserve the original response code and body, restrict forwarding to a single approved route and release the test instance on errors.
