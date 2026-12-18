@@ -1,0 +1,80 @@
+{
+  "realm": "trial",
+  "enabled": true,
+  "sslRequired": "none",
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      {
+        "name": "reader"
+      },
+      {
+        "name": "editor"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "browser",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "standardFlowEnabled": true,
+      "publicClient": true,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://127.0.0.1:8808/cloakspec"
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "robot",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "rita",
+      "firstName": "Rita",
+      "lastName": "Reader",
+      "email": "rita@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "reader"
+      ]
+    },
+    {
+      "username": "ed",
+      "firstName": "Ed",
+      "lastName": "Editor",
+      "email": "ed@example.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "editor"
+      ]
+    },
+    {
+      "username": "service-account-robot",
+      "serviceAccountClientId": "robot",
+      "enabled": true
+    }
+  ]
+}

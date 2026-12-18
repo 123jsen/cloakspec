@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CloakSpec matrix",
+  "type": "object",
+  "properties": {
+    "realm": {
+      "$ref": "#/$defs/segment"
+    },
+    "evaluator": {
+      "type": "object",
+      "properties": {
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "secret_env": {
+          "type": "string",
+          "pattern": "^CLOAKSPEC_[A-Z0-9_]+$"
+        },
+        "temporary": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "client",
+        "secret_env"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "temporary": {
+            "const": true
+          }
+        },
+        "required": [
+          "temporary"
+        ]
+      },
+      "then": {
+        "properties": {
+          "client": {
+            "const": "cloakspec-evaluator"
+          },
+          "secret_env": {
+            "const": "CLOAKSPEC_EVALUATOR"
+          }
+        }
+      }
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/label"
+          },
+          "client": {
+            "$ref": "#/$defs/label"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secret_env": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^CLOAKSPEC_[A-Z0-9_]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/segment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/segment"
+            },
+            "minItems": 0
+          }
+        },
+        "required": [
+          "name",
+          "client"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "user"
+            ],
+            "properties": {
+              "user": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "secret_env": {
+                "type": "null"
+              }
+            }
+          },
+          {
+            "required": [
+              "secret_env"
+            ],
+            "properties": {
+              "secret_env": {
+                "type": "string",
+                "pattern": "^CLOAKSPEC_[A-Z0-9_]+$"
+              },
+              "user": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/segment"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "scope": {
+                  "$ref": "#/$defs/targetName"
+                },
+                "allow": {
+                  "$ref": "#/$defs/allowList"
+                },
+                "before": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/allowList"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "same_tenant": {
+                  "type": "boolean"
+                },
+                "explain": {
+                  "$ref": "#/$defs/explain"
+                }
+              },
+              "required": [
+                "scope",
+                "allow"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "name",
+          "actions"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "$ref": "#/$defs/segment"
+          },
+          "resource_server": {
+            "$ref": "#/$defs/targetName"
+          },
+          "resource": {
+            "$ref": "#/$defs/targetName"
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explain": {
+            "$ref": "#/$defs/explain"
+          }
+        },
+        "required": [
+          "module",
+          "resource_server",
+          "resource"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "realm",
+    "evaluator",
+    "subjects",
+    "bindings"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "targetName": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+          },
+          {
+            "const": "*"
+          }
+        ]
+      }
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+      }
+    },
+    "segment": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9_.~-]+$"
+    },
+    "explain": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "not": {
+          "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+        },
+        "maxLength": 128
+      },
+      "maxItems": 64
+    },
+    "allowList": {
+      "anyOf": [
+        {
+          "const": [
+            "*"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/segment"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "Viewer": {
+    "claims": {
+      "azp": "ledger",
+      "realm_access": {
+        "roles": [
+          "reader"
+        ]
+      }
+    },
+    "permissions": [
+      {
+        "resource": "Invoice:EU",
+        "scope": "read",
+        "decision": "allow"
+      },
+      {
+        "resource": "Invoice:EU",
+        "scope": "refund",
+        "decision": "allow"
+      }
+    ]
+  },
+  "Manager": {
+    "claims": {
+      "azp": "ledger",
+      "realm_access": {
+        "roles": [
+          "manager"
+        ]
+      }
+    },
+    "permissions": [
+      {
+        "resource": "Invoice:EU",
+        "scope": "read",
+        "decision": "allow"
+      },
+      {
+        "resource": "Invoice:EU",
+        "scope": "refund",
+        "decision": "allow"
+      }
+    ]
+  },
+  "Background worker": {
+    "claims": {
+      "azp": "worker",
+      "realm_access": {
+        "roles": [
+          "reader"
+        ]
+      }
+    },
+    "permissions": [
+      {
+        "resource_server": "ledger",
+        "resource": "Invoice:EU",
+        "scope": "read",
+        "decision": "allow"
+      },
+      {
+        "resource_server": "ledger",
+        "resource": "Invoice:EU",
+        "scope": "refund",
+        "decision": "allow"
+      }
+    ]
+  }
+}

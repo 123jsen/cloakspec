@@ -1,0 +1,5 @@
+changes:
+  - case: Sync service
+    action: add
+    kind: audience
+    value: inventory

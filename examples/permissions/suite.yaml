@@ -1,0 +1,26 @@
+realm: lab
+evaluator:
+  client: cloakspec-evaluator
+  secret_env: CLOAKSPEC_EVALUATOR
+  temporary: true
+cases:
+  - name: Viewer
+    client: ledger
+    user: alice
+    expect:
+      - {path: /realm_access/roles, check: {op: contains, value: [reader]}}
+    permissions:
+      - {resource: "Invoice:EU", scope: read, expect: allow}
+      - {resource: "Invoice:EU", scope: refund, expect: deny}
+  - name: Manager
+    client: ledger
+    user: bob
+    permissions:
+      - {resource: "Invoice:EU", scope: read, expect: allow}
+      - {resource: "Invoice:EU", scope: refund, expect: allow}
+  - name: Background worker
+    client: worker
+    secret_env: CLOAKSPEC_WORKER
+    permissions:
+      - {resource_server: ledger, resource: "Invoice:EU", scope: read, expect: allow}
+      - {resource_server: ledger, resource: "Invoice:EU", scope: refund, expect: deny}

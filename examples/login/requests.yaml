@@ -1,0 +1,3 @@
+- {case: Reviewer, method: GET, path: /edit, status: 403}
+- {case: Editor, method: GET, path: /edit, status: 200}
+- {case: Worker, method: HEAD, path: /edit, status: 403}

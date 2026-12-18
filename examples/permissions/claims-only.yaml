@@ -1,0 +1,8 @@
+realm: lab
+evaluator: {client: cloakspec-evaluator, secret_env: CLOAKSPEC_EVALUATOR, temporary: true}
+cases:
+  - name: Viewer
+    client: ledger
+    user: alice
+    expect:
+      - {path: /realm_access/roles, check: {op: contains, value: [reader]}}

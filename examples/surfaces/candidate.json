@@ -1,0 +1,26 @@
+{
+  "user/member/deploy": {
+    "azp": "deploy"
+  },
+  "user/member/deploy/token/id": {
+    "azp": "deploy"
+  },
+  "user/member/deploy/token/userinfo": {
+    "sub": "synthetic"
+  },
+  "user/member/deploy/scope/groups": {
+    "azp": "deploy",
+    "groups": [
+      "viewers"
+    ]
+  },
+  "user/member/deploy/scope/groups/token/id": {
+    "azp": "deploy"
+  },
+  "user/member/deploy/scope/groups/token/userinfo": {
+    "sub": "synthetic",
+    "groups": [
+      "viewers"
+    ]
+  }
+}

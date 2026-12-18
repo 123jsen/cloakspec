@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/operations.json
+version: 2
+operations:
+  - id: refund-invoice
+    target: {resource_server: ledger, resource: "Invoice:EU", scope: refund}
+    request: {method: POST, path: /invoices/example/refund, json: {amount: 10}}
+    allow: {status: 201, json_equals: {"/state": refunded}}
+    deny: {status: 403}
+    verify: {method: GET, path: /invoices/example, pointer: /state,
+             initial: paid, allowed: refunded, denied: paid}

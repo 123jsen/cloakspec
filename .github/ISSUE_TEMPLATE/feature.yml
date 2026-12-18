@@ -1,0 +1,10 @@
+name: Workflow request
+description: Describe a missing check or difficult integration
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What change are you trying to review?
+      description: Use invented labels. Describe the current workaround and an outcome that would make it easier.
+    validations:
+      required: true

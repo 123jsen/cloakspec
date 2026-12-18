@@ -1,0 +1,188 @@
+{
+  "realm": "lab",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "clients": [
+    {
+      "clientId": "dashboard",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ]
+    },
+    {
+      "clientId": "inspector",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles",
+        "kc-admin-api"
+      ]
+    },
+    {
+      "clientId": "sync",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ]
+    },
+    {
+      "clientId": "reports",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "optionalClientScopes": [
+        "archive"
+      ]
+    }
+  ],
+  "roles": {
+    "client": {
+      "dashboard": [
+        {
+          "name": "reader"
+        },
+        {
+          "name": "admin"
+        },
+        {
+          "name": "exporter"
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "name": "readers",
+      "clientRoles": {
+        "dashboard": [
+          "reader"
+        ]
+      }
+    },
+    {
+      "name": "admins",
+      "clientRoles": {
+        "dashboard": [
+          "admin",
+          "reader"
+        ]
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-inspector",
+      "enabled": true,
+      "serviceAccountClientId": "inspector",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "view-clients",
+          "view-realm",
+          "query-users",
+          "query-clients"
+        ]
+      }
+    },
+    {
+      "username": "service-account-sync",
+      "enabled": true,
+      "serviceAccountClientId": "sync",
+      "clientRoles": {
+        "dashboard": [
+          "reader"
+        ]
+      }
+    },
+    {
+      "username": "alice",
+      "enabled": true,
+      "groups": [
+        "/readers"
+      ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "groups": [
+        "/admins"
+      ]
+    },
+    {
+      "username": "service-account-reports",
+      "enabled": true,
+      "serviceAccountClientId": "reports",
+      "clientRoles": {
+        "dashboard": [
+          "exporter"
+        ]
+      }
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "roles",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "client roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "multivalued": "true",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "audience resolve",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-resolve-mapper",
+          "config": {}
+        }
+      ]
+    },
+    {
+      "name": "archive",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "archive marker",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "demo_archive",
+            "claim.value": "included",
+            "jsonType.label": "String",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

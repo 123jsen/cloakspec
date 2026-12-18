@@ -1,0 +1,58 @@
+version: 1
+profiles:
+  - name: strimzi
+    service: true
+    token: access
+    path: /aud
+    op: contains
+    parameter: expected broker audience
+    fix: Check the service audience mapper and requested client scope.
+  - name: oauth2-proxy
+    service: false
+    token: access
+    path: /resource_access/{client}/roles
+    op: contains
+    parameter: required client role
+    fix: Check client-role assignments and the roles client scope. For a strict boundary change contains to exact_set.
+  - name: airflow
+    service: false
+    token: access
+    path: /resource_access/{client}/roles
+    op: contains
+    parameter: required Airflow client role
+    fix: Check the client role after provisioning. Test DAG resource and scope permissions separately.
+  - name: quarkus
+    service: true
+    token: access
+    path: /clientId
+    op: equals
+    parameter: expected client session note
+    fix: Restore the clientId session-note mapper or update the reviewed consumer contract.
+  - name: jhipster
+    service: false
+    token: access
+    path: /roles
+    op: contains
+    parameter: required top-level application role
+    fix: Check the realm-role mapper on the rendered application scope. Verify which fallback the application reads.
+  - name: argo-cd
+    service: false
+    token: id
+    path: /groups
+    op: contains
+    parameter: exact policy group including any leading slash
+    fix: Verify the groups scope, ID-token inclusion and full group path against the RBAC policy.
+  - name: grafana
+    service: false
+    token: id
+    path: /groups
+    op: contains
+    parameter: required Team Sync group
+    fix: Check the group membership mapper on the ID token and the configured group path in Grafana.
+  - name: userinfo-groups
+    service: false
+    token: userinfo
+    path: /groups
+    op: contains
+    parameter: required UserInfo group
+    fix: Check UserInfo inclusion and the scope requested by the client.

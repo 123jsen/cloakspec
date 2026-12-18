@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/matrix.json
+realm: trial
+evaluator: {client: cloakspec-evaluator, secret_env: CLOAKSPEC_EVALUATOR, temporary: true}
+subjects:
+  - {name: Viewer, client: browser, user: alice}
+  - {name: Manager, client: browser, user: bob, groups: [writers]}
+  - {name: Worker, client: worker, secret_env: CLOAKSPEC_WORKER}
+modules:
+  - name: invoices
+    actions:
+      - {scope: refund, allow: [writers]}
+bindings:
+  - {module: invoices, resource_server: ledger, resource: "Invoice:EU"}

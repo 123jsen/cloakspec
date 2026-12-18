@@ -1,0 +1,76 @@
+name: Review synthetic Keycloak claims
+# Only the trusted base workflow runs. Never check out or execute the PR.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install CloakSpec from a reviewed commit
+        env:
+          CLOAKSPEC_REV: ${{ vars.CLOAKSPEC_REV }}
+        run: |
+          set -eu
+          if ! [[ "$CLOAKSPEC_REV" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "Set CLOAKSPEC_REV to a reviewed CloakSpec commit in repository variables." >&2
+            exit 2
+          fi
+          cargo install --locked --git https://github.com/123jsen/cloakspec.git --rev "$CLOAKSPEC_REV" --root "$RUNNER_TEMP/cli" cloakspec
+          echo "$RUNNER_TEMP/cli/bin" >> "$GITHUB_PATH"
+      - name: Read only the approved policy and proposed fixture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          mkdir policy
+          for file in suite.yaml intent.yaml baseline.json; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/policy/$file?ref=$BASE" > "policy/$file"
+          done
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/candidate.json?ref=$HEAD" > candidate.json
+          test "$(wc -c < candidate.json)" -le 1048576
+      - name: Review claims
+        run: |
+          set -eu
+          if [ -z "${GITHUB_STEP_SUMMARY:-}" ]; then
+              echo "Set GITHUB_STEP_SUMMARY to a private summary file." >&2
+              exit 2
+          fi
+          status=0
+          report=$(cloakspec review policy/suite.yaml --before policy/baseline.json --after candidate.json --intent policy/intent.yaml --markdown) || status=$?
+          # Validate the pinned report format before appending anything. A partial
+          # report or a contradictory exit code cannot be presented as a clean review.
+          if ! printf '%s\n' "$report" | awk -v code="$status" '
+              NR == 1 { heading = $0 }
+              NR == 3 && /^[1-9][0-9]* configured cases? evaluated · (0|[1-9][0-9]*) failed$/ {
+                  total = $1
+                  failed = $6 + 0
+              }
+              /^## CloakSpec/ { headings++ }
+              /^    FAIL / { failures++ }
+              /^    Cases by token type · access [0-9]+ · ID [0-9]+ · UserInfo [0-9]+$/ {
+                  tokens = $7 + $10 + $13
+              }
+              { complete = /^Scope includes .*Mapping hints require verification\.$/ }
+              END {
+                  passed = code == 0 && heading == "## CloakSpec · Passed" && failed == 0
+                  review = code == 1 && heading == "## CloakSpec · Review required" && failed > 0
+                  exit !(headings == 1 && (passed || review) && total > 0 && tokens == total &&
+                         failed == failures + 0 && failed <= total && complete)
+              }
+          '; then
+              report='## CloakSpec · Incomplete
+
+          Check the job log. No usable review was produced.'
+              status=2
+          fi
+          if ! printf '%s\n' "$report" >> "$GITHUB_STEP_SUMMARY"; then
+              echo "CloakSpec could not write the job summary." >&2
+              exit 2
+          fi
+          exit "$status"

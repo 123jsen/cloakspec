@@ -1,0 +1,135 @@
+{
+  "realm": "lab",
+  "enabled": true,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      {
+        "name": "reader"
+      },
+      {
+        "name": "manager"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ledger",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "publicClient": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "authorizationServicesEnabled": true,
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": false,
+        "policyEnforcementMode": "ENFORCING",
+        "decisionStrategy": "UNANIMOUS",
+        "scopes": [
+          {
+            "name": "read"
+          },
+          {
+            "name": "refund"
+          }
+        ],
+        "resources": [
+          {
+            "name": "Invoice:EU",
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "read"
+              },
+              {
+                "name": "refund"
+              }
+            ]
+          }
+        ],
+        "policies": [
+          {
+            "name": "readers",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\":\"reader\",\"required\":false},{\"id\":\"manager\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "managers",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\":\"manager\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "read invoices",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"Invoice:EU\"]",
+              "scopes": "[\"read\"]",
+              "applyPolicies": "[\"readers\"]"
+            }
+          },
+          {
+            "name": "refund invoices",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"Invoice:EU\"]",
+              "scopes": "[\"refund\"]",
+              "applyPolicies": "[\"readers\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "clientId": "worker",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "publicClient": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "realmRoles": [
+        "reader"
+      ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "realmRoles": [
+        "manager"
+      ]
+    },
+    {
+      "username": "service-account-worker",
+      "enabled": true,
+      "serviceAccountClientId": "worker",
+      "realmRoles": [
+        "reader"
+      ]
+    }
+  ]
+}

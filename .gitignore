@@ -1,0 +1,16 @@
+/target/
+/bin/
+.env
+.env.*
+.DS_Store
+__pycache__/
+/cloakspec-example/
+
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.jar
+*.class
+
+/preview/

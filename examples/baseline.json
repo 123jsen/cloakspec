@@ -1,0 +1,5 @@
+{
+  "Tenant reader": {"resource_access": {"dashboard": {"roles": ["reader"]}}},
+  "Tenant administrator": {"resource_access": {"dashboard": {"roles": ["reader", "admin"]}}},
+  "Sync service": {"azp": "sync", "aud": ["account", "dashboard"], "resource_access": {"dashboard": {"roles": ["reader"]}}}
+}

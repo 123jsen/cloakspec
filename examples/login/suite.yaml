@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/suite.json
+realm: trial
+evaluator: {client: cloakspec-evaluator, secret_env: CLOAKSPEC_EVALUATOR, temporary: true}
+cases:
+  - name: Reviewer
+    client: browser
+    user: rita
+    expect:
+      - {path: /realm_access/roles, check: {op: contains, value: [reader]}}
+  - name: Editor
+    client: browser
+    user: ed
+    expect:
+      - {path: /realm_access/roles, check: {op: contains, value: [editor]}}
+  - name: Worker
+    client: robot
+    secret_env: CLOAKSPEC_ROBOT
+    expect:
+      - {path: /azp, check: {op: equals, value: robot}}

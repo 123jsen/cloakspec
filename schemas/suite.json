@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CloakSpec suite",
+  "type": "object",
+  "properties": {
+    "realm": {
+      "$ref": "#/$defs/segment"
+    },
+    "evaluator": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "client": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "secret_env": {
+              "type": "string",
+              "pattern": "^CLOAKSPEC_[A-Z0-9_]+$"
+            },
+            "temporary": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "client",
+            "secret_env"
+          ],
+          "additionalProperties": false,
+          "if": {
+            "properties": {
+              "temporary": {
+                "const": true
+              }
+            },
+            "required": [
+              "temporary"
+            ]
+          },
+          "then": {
+            "properties": {
+              "client": {
+                "const": "cloakspec-evaluator"
+              },
+              "secret_env": {
+                "const": "CLOAKSPEC_EVALUATOR"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/label"
+          },
+          "client": {
+            "$ref": "#/$defs/label"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secret_env": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^CLOAKSPEC_[A-Z0-9_]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "token": {
+            "enum": [
+              "access",
+              "id",
+              "userinfo",
+              "access_token",
+              "id_token",
+              "user_info"
+            ]
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\S+$"
+            },
+            "minItems": 0
+          },
+          "expect": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^/(?:[^~]|~[01])*$",
+                  "not": {
+                    "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                  }
+                },
+                "check": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "const": "equals"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "contains",
+                            "excludes"
+                          ]
+                        },
+                        "value": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "const": "exact_set"
+                        },
+                        "value": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 0
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "present",
+                            "absent",
+                            "stable"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "op"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "check"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "resource_server": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/targetName"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "resource": {
+                  "$ref": "#/$defs/targetName"
+                },
+                "scope": {
+                  "$ref": "#/$defs/targetName"
+                },
+                "expect": {
+                  "enum": [
+                    "allow",
+                    "deny"
+                  ]
+                },
+                "before": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "allow",
+                        "deny"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "explain": {
+                  "$ref": "#/$defs/explain"
+                }
+              },
+              "required": [
+                "resource",
+                "scope",
+                "expect"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0
+          },
+          "context": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S",
+              "not": {
+                "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+              },
+              "maxLength": 1024
+            },
+            "maxProperties": 32,
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9_.~-]+$",
+              "maxLength": 128
+            }
+          }
+        },
+        "required": [
+          "name",
+          "client"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "user"
+            ],
+            "properties": {
+              "user": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "secret_env": {
+                "type": "null"
+              }
+            }
+          },
+          {
+            "required": [
+              "secret_env"
+            ],
+            "properties": {
+              "secret_env": {
+                "type": "string",
+                "pattern": "^CLOAKSPEC_[A-Z0-9_]+$"
+              },
+              "user": {
+                "type": "null"
+              }
+            }
+          }
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "expect"
+            ],
+            "properties": {
+              "expect": {
+                "minItems": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "permissions"
+            ],
+            "properties": {
+              "permissions": {
+                "minItems": 1
+              }
+            }
+          }
+        ],
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "permissions"
+              ],
+              "properties": {
+                "permissions": {
+                  "minItems": 1
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "scopes": {
+                  "maxItems": 0
+                },
+                "token": {
+                  "enum": [
+                    "access",
+                    "access_token"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "secret_env"
+              ],
+              "properties": {
+                "secret_env": {
+                  "type": "string",
+                  "pattern": "^CLOAKSPEC_[A-Z0-9_]+$"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "token": {
+                  "enum": [
+                    "access",
+                    "access_token"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "context"
+              ],
+              "properties": {
+                "context": {
+                  "minProperties": 1
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "permissions"
+              ],
+              "properties": {
+                "permissions": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "realm",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "cases": {
+        "contains": {
+          "anyOf": [
+            {
+              "required": [
+                "user"
+              ],
+              "properties": {
+                "user": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            },
+            {
+              "required": [
+                "permissions"
+              ],
+              "properties": {
+                "permissions": {
+                  "minItems": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "evaluator"
+    ],
+    "properties": {
+      "evaluator": {
+        "type": "object"
+      }
+    }
+  },
+  "$defs": {
+    "targetName": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+          },
+          {
+            "const": "*"
+          }
+        ]
+      }
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+      }
+    },
+    "segment": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9_.~-]+$"
+    },
+    "explain": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "not": {
+          "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+        },
+        "maxLength": 128
+      },
+      "maxItems": 64
+    }
+  },
+  "else": {
+    "properties": {
+      "evaluator": {
+        "properties": {
+          "temporary": {
+            "const": false
+          }
+        }
+      }
+    }
+  }
+}

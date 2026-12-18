@@ -1,0 +1,46 @@
+realm: lab
+evaluator:
+  client: inspector
+  secret_env: CLOAKSPEC_INSPECTOR
+cases:
+  - name: Tenant reader
+    user: alice
+    client: dashboard
+    expect:
+      - path: /resource_access/dashboard/roles
+        check: {op: contains, value: [reader]}
+      - path: /resource_access/dashboard/roles
+        check: {op: excludes, value: [admin]}
+  - name: Tenant administrator
+    user: bob
+    client: dashboard
+    expect:
+      - path: /resource_access/dashboard/roles
+        check: {op: exact_set, value: [admin, reader]}
+  - name: Sync service
+    client: sync
+    secret_env: CLOAKSPEC_SYNC
+    expect:
+      - path: /azp
+        check: {op: equals, value: sync}
+      - path: /aud
+        check: {op: contains, value: [dashboard]}
+      - path: /resource_access/dashboard/roles
+        check: {op: exact_set, value: [reader]}
+  - name: Reporting service
+    client: reports
+    secret_env: CLOAKSPEC_REPORTS
+    expect:
+      - path: /resource_access/dashboard/roles
+        check: {op: exact_set, value: [exporter]}
+      - path: /aud
+        check: {op: contains, value: [dashboard]}
+      - path: /demo_archive
+        check: {op: absent}
+  - name: Reporting with archive
+    client: reports
+    secret_env: CLOAKSPEC_REPORTS
+    scopes: [archive]
+    expect:
+      - path: /demo_archive
+        check: {op: equals, value: included}

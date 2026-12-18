@@ -1,0 +1,20 @@
+realm: lab
+evaluator: {client: cloakspec-evaluator, secret_env: CLOAKSPEC_EVALUATOR, temporary: true}
+cases:
+  - name: Inside
+    client: ledger
+    user: alice
+    context: {lab-region: eu}
+    permissions:
+      - {resource: "Invoice:EU", scope: refund, expect: allow, explain: [regional]}
+  - name: Outside
+    client: ledger
+    user: alice
+    context: {lab-region: apac}
+    permissions:
+      - {resource: "Invoice:EU", scope: refund, expect: deny, explain: [regional]}
+  - name: Missing region
+    client: ledger
+    user: alice
+    permissions:
+      - {resource: "Invoice:EU", scope: refund, expect: deny, explain: [regional]}

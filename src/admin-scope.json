@@ -1,0 +1,21 @@
+{
+  "name": "kc-admin-api",
+  "protocol": "openid-connect",
+  "attributes": {
+    "include.in.token.scope": "true",
+    "display.on.consent.screen": "false"
+  },
+  "protocolMappers": [
+    {
+      "name": "admin-api-audience",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-admin-api-audience-mapper",
+      "consentRequired": false,
+      "config": {
+        "lightweight.claim": "true",
+        "introspection.token.claim": "true",
+        "access.token.claim": "true"
+      }
+    }
+  ]
+}

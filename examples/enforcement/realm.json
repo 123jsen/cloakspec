@@ -1,0 +1,187 @@
+{
+  "realm": "trial",
+  "enabled": true,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      {
+        "name": "reader"
+      },
+      {
+        "name": "manager"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ledger",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "publicClient": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "authorizationServicesEnabled": true,
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": false,
+        "policyEnforcementMode": "ENFORCING",
+        "decisionStrategy": "UNANIMOUS",
+        "scopes": [
+          {
+            "name": "read"
+          },
+          {
+            "name": "refund"
+          }
+        ],
+        "resources": [
+          {
+            "name": "Invoice:EU",
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "read"
+              },
+              {
+                "name": "refund"
+              }
+            ]
+          }
+        ],
+        "policies": [
+          {
+            "name": "readers",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\":\"reader\",\"required\":false},{\"id\":\"manager\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "managers",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\":\"manager\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "read invoices",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"Invoice:EU\"]",
+              "scopes": "[\"read\"]",
+              "applyPolicies": "[\"readers\"]"
+            }
+          },
+          {
+            "name": "refund invoices",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"Invoice:EU\"]",
+              "scopes": "[\"refund\"]",
+              "applyPolicies": "[\"managers\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "clientId": "worker",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "publicClient": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "protocolMappers": [
+        {
+          "name": "ledger-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "ledger",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "browser",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "standardFlowEnabled": true,
+      "publicClient": true,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://127.0.0.1:8808/cloakspec"
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "ledger-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "ledger",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "realmRoles": [
+        "reader"
+      ],
+      "firstName": "alice",
+      "lastName": "Synthetic",
+      "email": "alice@example.invalid",
+      "emailVerified": true
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "realmRoles": [
+        "manager"
+      ],
+      "firstName": "bob",
+      "lastName": "Synthetic",
+      "email": "bob@example.invalid",
+      "emailVerified": true
+    },
+    {
+      "username": "service-account-worker",
+      "enabled": true,
+      "serviceAccountClientId": "worker",
+      "realmRoles": [
+        "reader"
+      ]
+    }
+  ],
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0
+}
