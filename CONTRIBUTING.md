@@ -33,9 +33,11 @@ This test isolates the binary from PATH tools and tries an omitted check, a seco
 
 ## Check a change
 
-Use Rust 1.94.1 with rustfmt and Clippy, Git, a POSIX shell and Python 3.12 or newer. From a checkout, run these commands.
+Use Rust 1.94.1 with rustfmt and Clippy, Git, a POSIX shell and Python 3.12 or newer. In a Python virtual environment, run these commands from the checkout.
 
 ```sh
+python3 -m pip install -r scripts/requirements.txt
+python3 scripts/workflow_checks.py
 cargo fmt --all -- --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
@@ -43,13 +45,25 @@ cargo test --locked
 ./scripts/check.sh
 ```
 
-The last command packages the source, reruns tests from the extracted crate, installs a native executable and exercises it in another Git repository. Pass `--bookworm` on a dedicated Linux x86-64 Docker host to build for Debian 12. Output goes to `target/dist` or the selected Cargo target directory. The bundle check reads the archive before installation. It rejects builder account metadata and embedded checkout, staging or Cargo registry paths. If it fails, inspect the named entry and compiler flags before distributing the file.
+The last command packages the source, reruns tests from the extracted crate, installs a native executable and exercises it in another Git repository. Pass `--bookworm` on a dedicated Linux x86-64 or ARM64 Docker host to build for Debian 12. Output goes to `target/dist` or the selected Cargo target directory. The bundle check reads the archive before installation. It rejects builder account metadata and embedded checkout, staging or Cargo registry paths. If it fails, inspect the named entry and compiler flags before distributing the file.
 
 After changing live collection, run `python3 scripts/worker_checks.py "$binary"`. A local source blocks until all requested workers have connected and returns responses out of order. It also tests an incomplete final response and a clean retry. No Docker daemon or credentials are needed.
 
 After changing input types, run `python3 scripts/editor_checks.py --binary "$binary"` with PyYAML and jsonschema installed. It compares the embedded schemas to the checked-in copies and checks the same accepted and rejected examples in a Draft 2020-12 validator and the CLI. Use `--previous PATH` to check that shipped examples also work with a prior version.
 
-Run `scripts/compatibility.sh` only with reviewed code, Python with PyYAML and cryptography, and an isolated Linux Docker daemon. Set `CLOAKSPEC_DOCKER_HOST` to its Unix socket URL. It uses the executable built by Cargo unless you set `CLOAKSPEC_BIN` to a reviewed binary. This test downloads approved images, starts synthetic issuers and verifies recovery. Never run candidate code with access to a shared Docker daemon.
+Run the [live checks](docs/compatibility.md#repeat-a-live-check) only with reviewed code and an isolated Linux Docker daemon. Never give candidate code access to a shared Docker daemon.
+
+## Read the GitHub checks
+
+- [CLI checks](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml) run on pull requests and pushes to `main`. Open the failing job for formatting, Rust tests and packaging, CLI behavior or documentation and schemas. These jobs use synthetic fixtures and local test servers.
+- [Dependency security](https://github.com/123jsen/cloakspec/actions/workflows/security.yml) checks relevant pull requests and pushes to `main`, then repeats weekly. To reproduce, install `cargo-audit` 0.23.0 and `pip-audit` 2.10.1. Run `cargo audit --deny warnings` and `pip-audit --strict -r scripts/requirements.txt`. Dependabot checks Cargo, Python and GitHub Actions weekly.
+- [Keycloak compatibility](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml) runs after relevant changes reach `main`, weekly and on request. A passing pull request alone gives no evidence about a live issuer. Open the job for the affected Keycloak version, client profiles, policy review or application.
+
+## Rehearse a release
+
+From [Native builds and release draft](https://github.com/123jsen/cloakspec/actions/workflows/release.yml), choose **Run workflow** on `main`. This builds and installs all four native archives, then verifies their names, contents and executable architectures together. A manual run skips the release gates and creates no tag or draft. Download the individual archives from that run within seven days.
+
+For a release, the maintainer pushes a tag matching `v` followed by the exact version in `Cargo.toml`. Its commit must be on the history of `main`. The tag triggers fresh CLI, dependency, live and native checks. If all pass and the tag still points to the same commit, the workflow creates a GitHub draft with the four archives. Versions such as `0.9.0-rc.4` produce a prerelease draft. Review the notes, version and downloads before publishing manually. Cargo registry publishing stays disabled.
 
 ## Preview the documentation
 

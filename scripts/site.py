@@ -48,7 +48,14 @@ ASSETS = {"LICENSE", "src/keycloak.txt"}
 def render(source, out):
     md = MarkdownIt("commonmark", {"html": False}).enable("table")
     env = {}
-    tokens = md.parse((ROOT / source).read_text(), env)
+    content = (ROOT / source).read_text()
+    if source == "README.md":
+        # Keep the workflow links without loading live badges in the offline guide.
+        content = re.sub(
+            r"^\[!\[([^\]]+)\]\(https://github\.com/123jsen/cloakspec/actions/workflows/[^)]+\)\]",
+            r"[\1]", content, flags=re.MULTILINE,
+        )
+    tokens = md.parse(content, env)
     anchors, headings = set(), []
     # Index only the visible text and examples that are rendered into this
     # guide. Keep a separate record for each linkable section.

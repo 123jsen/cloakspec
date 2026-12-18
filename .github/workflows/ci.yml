@@ -4,33 +4,78 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
+
 jobs:
-  test:
+  lint:
+    name: Formatting and Clippy
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - name: Select the tested Rust toolchain
-        run: |
-          rustup toolchain install 1.94.1 --profile minimal --component clippy,rustfmt --no-self-update
-          rustup override set 1.94.1
+      - uses: ./.github/actions/setup
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets -- -D warnings
+
+  test:
+    name: Rust tests and source package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - run: cargo test --locked
-      - run: cargo build --locked
-      - run: ./demo.sh
-      - run: python3 scripts/consumer.py --binary target/debug/cloakspec
-      - run: python3 scripts/cloakspec_faults.py
-      - run: python3 scripts/surface_faults.py --binary target/debug/cloakspec
-      - run: python3 scripts/permission_faults.py --binary target/debug/cloakspec
-      - run: python3 scripts/evidence_checks.py target/debug/cloakspec
-      - run: python3 scripts/journey.py target/debug/cloakspec
-      - run: python3 scripts/preview_checks.py --binary target/debug/cloakspec
       - run: cargo package --locked
+
+  cli:
+    name: CLI and CI integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: cargo build --locked
+      - name: First run, guided input and repair
+        run: |
+          ./demo.sh
+          python3 scripts/product_checks.py
+          python3 scripts/first_use.py --bin-dir target/debug
+          python3 scripts/journey.py target/debug/cloakspec
+          python3 scripts/guided_checks.py target/debug/cloakspec
+      - name: Report delivery and approved changes
+        run: |
+          python3 scripts/consumer.py --binary target/debug/cloakspec
+          python3 scripts/evidence_checks.py target/debug/cloakspec
+      - name: Token, permission and application failures
+        run: |
+          python3 scripts/cloakspec_faults.py --binary target/debug/cloakspec
+          python3 scripts/surface_faults.py --binary target/debug/cloakspec
+          python3 scripts/permission_faults.py --binary target/debug/cloakspec
+          python3 scripts/preview_checks.py --binary target/debug/cloakspec
+          python3 scripts/worker_checks.py target/debug/cloakspec
+          python3 scripts/fixture_checks.py
+
+  docs:
+    name: Guides, schemas and workflow safeguards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: python3 -m pip install -r scripts/requirements.txt
+      - run: python3 scripts/site.py "$RUNNER_TEMP/guides"
+      - run: python3 scripts/workflow_checks.py
+      - run: python3 scripts/lab_checks.py
+      - run: cargo build --locked
+      - run: python3 scripts/editor_checks.py --binary target/debug/cloakspec

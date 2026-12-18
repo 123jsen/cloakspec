@@ -1,5 +1,10 @@
 # CloakSpec changes
 
+## Unreleased
+
+- Inspect the CLI checks, live Keycloak results and dependency audits from the README. [Repeat a failing version](docs/compatibility.md#repeat-a-live-check) without running the entire matrix.
+- [Rehearse native installation](CONTRIBUTING.md#rehearse-a-release) on Linux and macOS for x86-64 and ARM64. Release tags prepare a draft for manual review.
+
 ## 0.9.0-rc.4
 
 This first public source snapshot is a release candidate. [Install from the repository](README.md#install-from-source). The version identifies the code in the checkout.

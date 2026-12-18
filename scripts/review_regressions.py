@@ -11,7 +11,7 @@ import tempfile
 from live_support import DATA, run
 
 
-def regressions(binary, folder):
+def regressions(binary, folder, versions=VERSIONS):
     ci = DATA / "ci"
     original = ci / "realm.json"
     candidate = folder / "edited.json"
@@ -30,7 +30,7 @@ def regressions(binary, folder):
         "Reporting service": {("remove", "client_role", 1), ("remove", "audience", 1)},
         "Reporting with archive": {("remove", "client_role", 1), ("remove", "audience", 1)},
     }
-    for version in VERSIONS:
+    for version in versions:
         output, _ = run([binary, "review", ci / "suite.yaml", "--before", original,
                          "--after", candidate, "--realms", "--require-service-coverage",
                          "--before-version", version, "--after-version", version, "--json"], 1)
@@ -53,6 +53,7 @@ def regressions(binary, folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", required=True, type=Path)
+    parser.add_argument("--versions", choices=VERSIONS, nargs="+", default=VERSIONS)
     opt = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        regressions(opt.binary.resolve(), Path(tmp))
+        regressions(opt.binary.resolve(), Path(tmp), opt.versions)

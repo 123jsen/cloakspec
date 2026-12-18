@@ -1,5 +1,9 @@
 # CloakSpec
 
+[![CLI checks](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml)
+[![Keycloak compatibility](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml)
+[![Dependency security](https://github.com/123jsen/cloakspec/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/security.yml)
+
 CloakSpec is a command-line tool for **regression testing Keycloak permissions and token claims**. Compare two realm configurations to see which users and service accounts gain or lose access before you deploy a change.
 
 Define the expected permissions in YAML. For each identity, CloakSpec asks Keycloak to evaluate the requested scopes on each resource and compares the decisions with your expectations. Run the tests locally or in CI.
@@ -19,7 +23,7 @@ Define the expected permissions in YAML. For each identity, CloakSpec asks Keycl
 
 ## Install from source
 
-Use Git, Rust with Cargo and a C compiler. We tested Rust 1.94.1 on Linux x86-64. This repository contains the source for version `0.9.0-rc.4`.
+Use Git, Rust with Cargo and a C compiler. The [native build checks](docs/compatibility.md#release-and-maintenance-checks) use Rust 1.94.1 on Linux and macOS, each on x86-64 and ARM64. This repository contains the source for version `0.9.0-rc.4`.
 
 ```sh
 git clone https://github.com/123jsen/cloakspec.git

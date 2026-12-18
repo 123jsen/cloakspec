@@ -1,0 +1,5 @@
+# Test and documentation dependencies only
+PyYAML==6.0.5
+cryptography==51.0.1
+jsonschema==4.26.0
+markdown-it-py==4.4.0

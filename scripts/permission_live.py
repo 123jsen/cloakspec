@@ -32,11 +32,11 @@ def exercise(binary, version, p):
     print("PASS", version, "two unexpected grants, manager unaffected, changed binding located", flush=True)
 
 
-def recovery(binary, p, folder):
+def recovery(binary, p, folder, version):
     good = p / "approved.json"
-    report, _ = run([binary, "run", p / "suite.yaml", "--realm", good, "--json"], 0)
+    report, _ = run([binary, "run", p / "suite.yaml", "--realm", good, "--image-version", version, "--json"], 0)
     assert report["permission_checks"] == 6 and not report["failed"]
-    print("PASS restored policy, six decisions", flush=True)
+    print("PASS", version, "restored policy, six decisions", flush=True)
     # A different resource name and action, including spaces and a colon.
     for source in ["approved.json", "regression.json", "suite.yaml"]:
         text = (p / source).read_text().replace("Invoice:EU", "Document:Quarterly plan").replace("refund", "publish")
@@ -44,12 +44,13 @@ def recovery(binary, p, folder):
             text = text.replace("scope: publish, expect: deny", "scope: publish, before: deny, expect: allow")
         (folder / source).write_text(text)
     args = [binary, "review", folder / "suite.yaml", "--realms", "--before", folder / "approved.json",
-            "--after", folder / "regression.json", "--json"]
+            "--after", folder / "regression.json",
+            "--before-version", version, "--after-version", version, "--json"]
     report, _ = run(args, 0)
     changes = [r for c in report["cases"] for r in c["permissions"] if r["actual"] != r["baseline"]]
     assert len(changes) == 2 and all(r["scope"] == "publish" for r in changes)
     assert all(r["resource"] == "Document:Quarterly plan" for r in changes)
-    print("PASS second domain, both planned publish grants matched", flush=True)
+    print("PASS", version, "second domain, both planned publish grants matched", flush=True)
 
 
 if __name__ == "__main__":
@@ -62,5 +63,5 @@ if __name__ == "__main__":
         ap.error("Enable assertions")
     for version in opts.versions:
         exercise(opts.binary.resolve(), version, opts.examples)
-    with TemporaryDirectory() as tmp:
-        recovery(opts.binary.resolve(), opts.examples, Path(tmp))
+        with TemporaryDirectory() as tmp:
+            recovery(opts.binary.resolve(), opts.examples, Path(tmp), version)

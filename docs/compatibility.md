@@ -9,6 +9,23 @@ Run `cloakspec realm versions --json` to see the same [version list](../src/keyc
 
 Keep older images isolated. This list describes regression coverage and makes no claim about the security support of upstream releases. No arbitrary tags or registry addresses are accepted. A successful fresh import cannot prove a database upgrade will work.
 
+## Repeat a live check
+
+The [compatibility workflow](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml) gives each version its own job. Every version checks group membership, service roles, audiences, an optional scope that became a default and Authorization Services decisions before and after a repair. Three more jobs exercise profiles, policy review and application access.
+
+Use a reviewed checkout on Linux with an idle, isolated Docker daemon. Install the [contributor dependencies](../CONTRIBUTING.md#check-a-change). Unset `DOCKER_CONTEXT`. Set `CLOAKSPEC_DOCKER_HOST` to the daemon's absolute Unix socket URL. Leave `DOCKER_HOST` unset or set it to the same URL. Choose one command at a time.
+
+| Command | What it runs |
+|---|---|
+| `./scripts/compatibility.sh 26.8.1` | Just the versioned tests for 26.8.1. Substitute another listed version to reproduce its job. |
+| `./scripts/compatibility.sh --extended profiles` | Client profiles, token claims and mapper repairs on the default issuer. |
+| `./scripts/compatibility.sh --extended review` | Interrupted imports, a comparison with the oldest listed version and permission bindings. |
+| `./scripts/compatibility.sh --extended application` | Login, refresh and HTTP enforcement on the default issuer. |
+| `./scripts/compatibility.sh --extended` | All three extended groups. |
+| `./scripts/compatibility.sh` | Every listed version followed by the extended checks. |
+
+The script builds the CLI unless you set `CLOAKSPEC_BIN` to a reviewed executable. It downloads the selected images and imports only synthetic data. After an interruption, inspect the dedicated daemon for leftover containers before retrying.
+
 ## Evaluator setup
 
 ### Configure kc-admin-api for a test client
@@ -19,7 +36,7 @@ If `suite draft` warns about an older evaluator, check its `defaultClientScopes`
 
 ## Release and maintenance checks
 
-- Test fixture mode on Linux x86-64 and macOS arm64 before advertising a build. Only Linux disposable Docker testing is in scope. Fixtures, example user evaluations and actual service tokens are reported separately.
+- [Native build checks](../CONTRIBUTING.md#rehearse-a-release) install and exercise the CLI on Linux and macOS, each on x86-64 and ARM64. Linux builds use Debian 12. The macOS tests cover installation and local fixtures. Only Linux runs the disposable Keycloak tests.
 - Keep the deployed CLI and candidate CLI in different directories. Run the same passing, failing and malformed fixtures with each. Verify JSON schema version 1, cases, changed paths, findings and exit codes. Keep consumers tolerant of additive fields. Roll back by restoring the previous executable and its approved suite.
 - Review upstream patches and run the compatibility checks when changing the default. Add a proposed image to the registry only in a reviewed change. Test the full matrix on the new default, the regression set on each listed release and the old-to-new fresh-import comparison. Never silently change test expectations to accept a new baseline.
 - A failed collection returns exit 2 without a result. A candidate assertion failure, unexpected grant or missing intent returns 1. Changes to these meanings require a migration guide, new contract tests and a versioning decision.

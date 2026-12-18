@@ -1,0 +1,131 @@
+name: Native builds and release draft
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Validate version and source
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            python3 scripts/release_plan.py --tag "$GITHUB_REF" --revision "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/release_plan.py >> "$GITHUB_OUTPUT"
+          fi
+
+  checks:
+    needs: plan
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+  dependencies:
+    needs: plan
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/security.yml
+  live:
+    needs: plan
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/compatibility.yml
+
+  package:
+    name: Build and install ${{ matrix.host }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Verify native toolchain and test archive installation
+        env:
+          EXPECTED_HOST: ${{ matrix.host }}
+        shell: bash
+        run: |
+          test "$(rustc -vV | awk '/^host:/ {print $2}')" = "$EXPECTED_HOST"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            ./scripts/check.sh --bookworm
+          else
+            ./scripts/check.sh
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.host }}
+          path: target/dist/${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  assemble:
+    name: Verify all four archives
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: bundles
+          pattern: native-*
+          merge-multiple: true
+      - run: python3 scripts/release_plan.py --verify bundles
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: verified-bundles
+          path: bundles/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  draft:
+    name: Prepare draft for manual review
+    needs: [checks, dependencies, live, assemble]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == '123jsen/cloakspec'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-bundles
+          path: bundles
+      - name: Create a draft without publishing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A tag may have moved or been deleted during the builds.
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          current=$(git ls-remote --exit-code "$remote" "$GITHUB_REF" "$GITHUB_REF^{}" |
+            awk '$2 ~ /\^\{\}$/ { peeled=$1 } { commit=$1 } END { print peeled ? peeled : commit }')
+          test "$current" = "$GITHUB_SHA"
+          set -- bundles/*.tar.gz
+          test "$#" -eq 4
+          flags=(--draft --verify-tag --generate-notes)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${flags[@]}" "$@"

@@ -1,0 +1,73 @@
+name: Keycloak compatibility
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'scripts/**', 'examples/**', 'Cargo.*', '.github/actions/**', '.github/workflows/compatibility.yml']
+  schedule:
+    - cron: '19 5 * * 2'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    name: Read supported Keycloak versions
+    if: github.event_name != 'schedule' || !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.registry.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: registry
+        run: |
+          versions=$(python3 scripts/keycloak_versions.py)
+          echo "matrix=$versions" >> "$GITHUB_OUTPUT"
+
+  live:
+    name: Keycloak ${{ matrix.version }}
+    needs: versions
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Compare role, scope, audience and permission changes
+        env:
+          CLOAKSPEC_DOCKER_HOST: unix:///var/run/docker.sock
+          VERSION: ${{ matrix.version }}
+        run: ./scripts/compatibility.sh "$VERSION"
+
+  extended:
+    name: ${{ matrix.label }}
+    needs: versions
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {group: profiles, label: "Client profiles and token claims"}
+          - {group: review, label: "Cross-version review and policy bindings"}
+          - {group: application, label: "Login and HTTP enforcement"}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: python3 -m pip install -r scripts/requirements.txt
+      - name: Run the selected live tests
+        env:
+          CLOAKSPEC_DOCKER_HOST: unix:///var/run/docker.sock
+          GROUP: ${{ matrix.group }}
+        run: ./scripts/compatibility.sh --extended "$GROUP"

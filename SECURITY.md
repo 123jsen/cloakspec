@@ -15,6 +15,12 @@ Report a false pass, an approval that accepts an unintended grant, a disclosure 
 - Container cleanup handles ordinary exit and supported interruptions. After a crash inspect the dedicated daemon for containers labelled `cloakspec.disposable=true`. Verify ownership before removing any resource.
 - Fixes target the current development branch. Older Keycloak images serve as comparison controls. Keep them isolated.
 
+## Build and release permissions
+
+Pull request workflows use read-only repository permissions. They do not run the live Keycloak matrix or prepare releases. Review changes to workflows, local actions and test scripts before merging. Use a dedicated runner for tests that need Docker.
+
+Only the final draft job requests repository write access. It runs after the tagged revision passes the [release checks](CONTRIBUTING.md#rehearse-a-release). It downloads the verified archives without checking out or executing project code. Treat build artifacts as test output until a maintainer reviews and publishes the release.
+
 ## Providers, upgrades and application requests
 
 - Run reviewed provider JARs only in isolated infrastructure. They are executable code. Access to the test daemon or host can reveal disposable credentials. Never use shared or production databases. A migration crossing the admin scope change creates a temporary bootstrap administrator to assign the scope solely to the injected evaluator.

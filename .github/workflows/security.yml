@@ -1,0 +1,43 @@
+name: Dependency security
+on:
+  pull_request:
+    paths: ['Cargo.*', 'scripts/requirements.txt', '.github/workflows/security.yml', '.github/actions/**']
+  push:
+    branches: [main]
+    paths: ['Cargo.*', 'scripts/requirements.txt', '.github/workflows/security.yml', '.github/actions/**']
+  schedule:
+    - cron: '31 4 * * 1'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  rustsec:
+    name: RustSec advisories
+    if: github.event_name != 'schedule' || !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: cargo install --locked cargo-audit --version 0.23.0
+      - run: cargo audit --deny warnings
+
+  python:
+    name: Python test dependencies
+    if: github.event_name != 'schedule' || !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 -m pip install pip-audit==2.10.1
+      - run: pip-audit --strict -r scripts/requirements.txt

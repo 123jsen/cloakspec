@@ -288,7 +288,7 @@ def main():
         raise SystemExit("Run without -O so bundle checks remain enabled.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bookworm", action="store_true",
-                        help="Build the Linux x86-64 binaries in a Debian 12 container")
+                        help="Build a native Linux binary in a Debian 12 container")
     parser.add_argument("--tool", choices=(TOOL,), help=argparse.SUPPRESS)
     args = parser.parse_args()
     metadata = json.loads(output("cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"))
@@ -296,8 +296,8 @@ def main():
     host = next(line.split()[1] for line in output("rustc", "-vV").splitlines() if line.startswith("host:"))
     if not ("-linux-" in host or "-apple-darwin" in host):
         raise SystemExit("The native bundle recipe currently handles Linux and macOS hosts.")
-    if args.bookworm and host != "x86_64-unknown-linux-gnu":
-        raise SystemExit("Use a Linux x86-64 host for the Debian package check.")
+    if args.bookworm and host not in {"aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"}:
+        raise SystemExit("Use a Linux x86-64 or ARM64 host for the Debian package check.")
     version = next(p["version"] for p in metadata["packages"] if p["name"] == TOOL)
     subprocess.run(["cargo", "package", "--locked"], cwd=ROOT, check=True)
     dest = target / "dist"
