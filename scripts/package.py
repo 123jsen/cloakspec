@@ -133,7 +133,8 @@ def check_guide(bundle, work):
         (0, ["add audience inventory (matched)", "0 require review"]),
         (0, ["Offline preview", "3 planned POSTs", "No login", "403", "201"]),
     ]
-    snippet = (bundle / "README.md").read_text().split("```text\n", 1)[1].split("```", 1)[0]
+    quickstart = (bundle / "docs/quickstart.md").read_text()
+    snippet = quickstart.split("```text\n", 1)[1].split("```", 1)[0]
     for index, (script, (code, expected)) in enumerate(zip(scripts, checks, strict=True)):
         command = shlex.split(script.replace("\\\n", " "))
         assert command[0] == "cloakspec"
@@ -143,7 +144,7 @@ def check_guide(bundle, work):
         assert all(item in result.stdout for item in expected), index
         if index == 1:
             assert result.stdout.startswith(snippet)
-    print("PASS all six installed use-case examples and the README sample", flush=True)
+    print("PASS all six installed use-case examples and the quickstart sample", flush=True)
 
 
 def check_port_retry(binary, suite, work):

@@ -11,7 +11,19 @@ cloakspec init --example permissions
 cloakspec test
 ```
 
-`init --example permissions` creates `cloakspec-example` once. `test` reads four files from that directory. It **should exit 1** on the first attempt. The first line says 6/6. That means all six required questions were asked. Look at the next lines to see the wrong answers.
+The first command creates `cloakspec-example`. The second reads four files from that directory. **Expect exit 1 on the first run.** The report starts with these lines.
+
+```text
+6/6 required permission checks match the matrix. No policies executed.
+Offline fixtures only. No Keycloak or application requests.
+FAIL   Viewer
+       ledger · Invoice:EU / refund · expected deny · observed allow
+PASS   Manager
+FAIL   Background worker
+       ledger · Invoice:EU / refund · expected deny · observed allow
+```
+
+The **6/6** counts the checks in the suite. Each identity has a read check and a refund check. Two decisions violate the rules. Viewer and Background worker can both issue refunds.
 
 | File | Who should decide its contents? | What it represents |
 |---|---|---|
