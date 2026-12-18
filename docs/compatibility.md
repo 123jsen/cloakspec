@@ -9,6 +9,16 @@ Run `cloakspec realm versions --json` to see the same [version list](../src/keyc
 
 Keep older images isolated. This list describes regression coverage and makes no claim about the security support of upstream releases. No arbitrary tags or registry addresses are accepted. A successful fresh import cannot prove a database upgrade will work.
 
+The macOS and Linux binaries support offline tests. For disposable imports, use an isolated Linux Docker daemon with the selected images already present. See [the setup instructions](permissions.md#evaluate-the-same-policy-in-keycloak).
+
+## Evaluator setup
+
+### Configure kc-admin-api for a test client
+
+Keycloak [requires an Admin API audience and scope](https://www.keycloak.org/docs/26.8.3/upgrading/). On 26.8.3, assign `kc-admin-api` in the **default** client scopes of a dedicated test evaluator along with `roles`. Retain only the necessary view/query roles. If a custom scope inventory omits the built-in definition, CloakSpec supplies that definition inside the disposable import only. Existing definitions remain unchanged. For a temporary evaluator, CloakSpec configures the scope on its temporary client. It never disables audience checks. Existing loopback issuers need their own configuration.
+
+If `suite draft` warns about an older evaluator, check its `defaultClientScopes`. Assigning `kc-admin-api` as optional does not meet this requirement. For a disposable import, you can replace `--evaluator CLIENT` with `--temporary-evaluator` and draft again. The generated YAML remains usable with older supported versions. Run `cloakspec realm doctor IMPORT --suite SUITE --selected` before collecting evidence.
+
 ## Repeat a live check
 
 The [compatibility workflow](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml) gives each version its own job. Every version checks group membership, service roles, audiences, an optional scope that became a default and Authorization Services decisions before and after a repair. Three more jobs exercise profiles, policy review and application access.
@@ -25,14 +35,6 @@ Use a reviewed checkout on Linux with an idle, isolated Docker daemon. Install t
 | `./scripts/compatibility.sh` | Every listed version followed by the extended checks. |
 
 The script builds the CLI unless you set `CLOAKSPEC_BIN` to a reviewed executable. It downloads the selected images and imports only synthetic data. After an interruption, inspect the dedicated daemon for leftover containers before retrying.
-
-## Evaluator setup
-
-### Configure kc-admin-api for a test client
-
-Keycloak [requires an Admin API audience and scope](https://www.keycloak.org/docs/26.8.3/upgrading/). On 26.8.3, assign `kc-admin-api` in the **default** client scopes of a dedicated test evaluator along with `roles`. Retain only the necessary view/query roles. If a custom scope inventory omits the built-in definition, CloakSpec supplies that definition inside the disposable import only. Existing definitions remain unchanged. For a temporary evaluator, CloakSpec configures the scope on its temporary client. It never disables audience checks. Existing loopback issuers need their own configuration.
-
-If `suite draft` warns about an older evaluator, check its `defaultClientScopes`. Assigning `kc-admin-api` as optional does not meet this requirement. For a disposable import, you can replace `--evaluator CLIENT` with `--temporary-evaluator` and draft again. The generated YAML remains usable with older supported versions. Run `cloakspec realm doctor IMPORT --suite SUITE --selected` before collecting evidence.
 
 ## Release and maintenance checks
 

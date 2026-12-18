@@ -376,3 +376,83 @@ fn draft_warns_about_an_explicit_evaluator_missing_the_default_admin_scope() {
     assert_eq!(std::fs::read_to_string(&realm).unwrap(), source);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn input_guidance_preserves_the_operation_and_number_of_files() {
+    let suite = "examples/permissions/suite.yaml";
+    let fixture = "examples/permissions/baseline.json";
+    let realm = "examples/permissions/approved.json";
+    let checks = [
+        (
+            vec!["test", suite, "--source", realm],
+            "test SUITE --realm IMPORT",
+            "review SUITE",
+        ),
+        (
+            vec!["test", suite, "--realm", fixture],
+            "test SUITE --source FILE",
+            "review SUITE",
+        ),
+        (
+            vec!["review", suite, "--before", realm, "--after", realm],
+            "review SUITE --realms",
+            "test SUITE",
+        ),
+        (
+            vec!["review", suite, "--before", fixture, "--after", realm],
+            "incomplete candidate review",
+            "test SUITE",
+        ),
+        (
+            vec![
+                "review", suite, "--realms", "--before", fixture, "--after", fixture,
+            ],
+            "omit --realms",
+            "test SUITE",
+        ),
+        (
+            vec![
+                "review", suite, "--realms", "--before", realm, "--after", fixture,
+            ],
+            "candidate import: For two fixtures",
+            "test SUITE",
+        ),
+        (
+            vec![
+                "review",
+                suite,
+                "--watched-only",
+                "--before",
+                realm,
+                "--after",
+                realm,
+            ],
+            "without --watched-only",
+            "test SUITE",
+        ),
+        (
+            vec!["test", suite, "--source", suite],
+            "invalid claims JSON",
+            "test SUITE --realm",
+        ),
+        (
+            vec!["test", suite, "--realm", suite],
+            "invalid realm JSON",
+            "test SUITE --source",
+        ),
+    ];
+    for (args, want, avoid) in checks {
+        let out = Command::new(env!("CARGO_BIN_EXE_cloakspec"))
+            .env("CLOAKSPEC_DOCKER_HOST", "tcp://unused.invalid")
+            .args(&args)
+            .output()
+            .unwrap();
+        let error = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(out.status.code(), Some(2), "{args:?} {error}");
+        assert!(out.stdout.is_empty());
+        assert!(
+            error.contains(want) && !error.contains(avoid),
+            "{args:?} {error}"
+        );
+    }
+}

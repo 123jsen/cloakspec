@@ -79,3 +79,33 @@ fn unique_keys_are_checked_after_unescaping_and_at_every_depth() {
         serde_json::from_slice::<Value>(body).unwrap()
     );
 }
+
+/// The reader identifies the format. Only the caller knows how many inputs to suggest.
+#[derive(Debug)]
+pub enum WrongInput {
+    ExpectedRealm,
+    ExpectedFixture,
+}
+
+impl std::fmt::Display for WrongInput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::ExpectedRealm => {
+                "expected a named synthetic Keycloak import with realm and clients"
+            }
+            Self::ExpectedFixture => {
+                "this looks like a Keycloak realm export. Expected a fixture keyed by case name"
+            }
+        })
+    }
+}
+
+impl std::error::Error for WrongInput {}
+
+pub fn input_hint(error: anyhow::Error, hint: &'static str) -> anyhow::Error {
+    if error.is::<WrongInput>() {
+        error.context(hint)
+    } else {
+        error
+    }
+}

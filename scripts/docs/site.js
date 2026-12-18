@@ -7,9 +7,9 @@ const words = value => value.toLowerCase().match(/[a-z0-9]+/g) || [];
 const flags = value => value.toLowerCase().match(/--[a-z0-9][a-z0-9-]*/g) || [];
 const guides = (window.guides || []).map(([title, href, label, body, examples]) => ({
   title, href, label,
-  heading: words(title),
+  heading: words(title + " " + (href.includes("#") ? "" : label)),
   commands: words(examples),
-  content: words([title, body, examples].join(" ")),
+  content: words([title, label, body, examples].join(" ")),
   flags: flags(body + " " + examples)
 }));
 const noise = new Set(["a", "an", "the", "do", "how", "i", "to", "in", "my", "is", "with", "for"]);
@@ -36,7 +36,7 @@ function search() {
     // Otherwise favor a section containing a runnable command.
     const headingScore = 7 * titles + (whole ? (page ? 90 : 60) : 0);
     return 1 + headingScore + 18 * commands + 9 * phrase +
-      5 * page + 14 * exact + 4 * !guide.href.startsWith("changes.html");
+      5 * page + 35 * exact + 4 * !guide.href.startsWith("changes.html");
   };
   const ranked = guides.map(guide => [guide, score(guide)])
     .filter(([, weight]) => weight > 0).sort((a, b) => b[1] - a[1]);

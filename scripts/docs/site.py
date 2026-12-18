@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import tomllib
+import zipfile
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
@@ -14,23 +15,23 @@ from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = [
-    ("README.md", "index", "Overview", "Keycloak permission testing before you merge",
+    ("README.md", "index", "Overview", "Test Keycloak permissions and token claims",
      "Catch unexpected Keycloak roles, token claims and permission changes. Install the CloakSpec CLI and try an offline regression in a clean directory."),
-    ("docs/quickstart.md", "test-keycloak-permissions", "First review", "Test Keycloak permissions before merging",
-     "Reproduce a refund policy regression, repair two incorrect decisions and add another subject with only the CloakSpec command line."),
+    ("docs/quickstart.md", "test-keycloak-permissions", "Quickstart", "Test Keycloak permissions with directory sync",
+     "Test a service account against a YAML spec, find an unexpected grant, repair the example and catch a missing denial offline."),
     ("docs/use-cases.md", "keycloak-testing-use-cases", "Use cases", "Choose a Keycloak test",
-     "Choose coverage, a single test, a before-and-after review or an API check. Try an invoice refund and an unplanned role with the bundled examples."),
+     "Choose coverage, a single test, a before-and-after review or an API check. Find missing checks and unplanned role grants in the bundled examples."),
     ("docs/workflows.md", "keycloak-permission-coverage", "Find missing tests", "Find missing Keycloak permission tests in CI",
-     "Check users and service accounts against independent rules. Find changed Keycloak scope permissions and test whether a denied API request still modifies an invoice."),
+     "Check users and service accounts against independent rules. Compare scope permissions, test a login or a provider, and check whether a denied POST changed stored data."),
     ("docs/permissions.md", "keycloak-authorization-services", "Policy decisions", "Regression testing for Keycloak Authorization Services",
      "Compare Keycloak resource and scope decisions across two disposable realms. See how access can change while roles stay the same."),
-    ("docs/getting-started.md", "keycloak-test-realm", "Test realms", "Create a synthetic Keycloak test realm",
+    ("docs/getting-started.md", "keycloak-test-realm", "Token claims", "Test token claims in a synthetic Keycloak realm",
      "Draft checks for a client, select users and scopes, and diagnose missing configuration before starting an isolated Keycloak server."),
     ("docs/terraform.md", "terraform-keycloak-access", "Terraform plans", "Review a Terraform plan for Keycloak access changes",
-     "Test whether a planned Terraform role change grants additional Keycloak access. Compare synthetic imports with the matching plan and verify rollback."),
-    ("docs/ci.md", "keycloak-ci", "CI integration", "Check Keycloak claims in pull requests",
+     "Test whether a planned Terraform role change grants additional Keycloak access. Compare synthetic imports and trace access changes to the corresponding plan."),
+    ("docs/ci.md", "keycloak-ci", "CI integration", "Check Keycloak permissions and claims in CI",
      "Use an independently reviewed baseline and a specific approval to catch a hidden grant. Handle JSON reports and incomplete CI runs."),
-    ("docs/cli.md", "cli", "CLI reference", "CloakSpec CLI reference",
+    ("docs/cli.md", "cli", "CLI reference", "CLI reference",
      "Choose a CloakSpec command, define claim assertions, approve an intentional change and interpret the report. Includes command aliases."),
     ("docs/compatibility.md", "compatibility", "Compatibility", "Supported Keycloak versions and upgrade checks",
      "Review the tested version range, prerequisites, upgrade procedure and limits of the available evidence."),
@@ -43,6 +44,24 @@ PAGES = [
 ]
 ROUTES = {src: slug + ".html" for src, slug, *_ in PAGES}
 ASSETS = {"LICENSE", "src/keycloak.txt"}
+SITE = "https://123jsen.github.io/cloakspec/"
+EXAMPLE = ("suite.yaml", "rules.yaml", "baseline.json", "candidate.json")
+
+
+def assets(out):
+    for name in ("cloakspec.svg", "social.png"):
+        shutil.copyfile(ROOT / "docs/assets" / name, out / name)
+    examples = out / "examples"
+    examples.mkdir()
+    recording = (ROOT / "examples/terminal.html").read_text()
+    (examples / "terminal.html").write_text(recording.replace(SITE, "../"))
+    with zipfile.ZipFile(out / "directory-sync.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in EXAMPLE:
+            path = ROOT / "examples/directory-sync" / name
+            if not path.is_file() or path.is_symlink():
+                raise ValueError(path)
+            archive.write(path, "directory-sync/" + name)
+
 
 
 def render(source, out):
@@ -50,6 +69,9 @@ def render(source, out):
     env = {}
     content = (ROOT / source).read_text()
     if source == "README.md":
+        content = content.replace("# ![](docs/assets/cloakspec.svg) CloakSpec", "# CloakSpec", 1)
+        content = content.replace("**Regression tests for Keycloak permissions and token claims.** ", "", 1)
+        content = content.replace(" · [Documentation](" + SITE + ")", "", 1)
         # Keep the workflow links without loading live badges in the offline guide.
         content = re.sub(
             r"^\[!\[([^\]]+)\]\(https://github\.com/123jsen/cloakspec/actions/workflows/[^)]+\)\]",
@@ -87,6 +109,12 @@ def render(source, out):
                 continue
             link = child.attrGet("href")
             url = urlsplit(link)
+            if link.startswith(SITE):
+                dest = link[len(SITE):] or "index.html"
+                if dest not in ("index.html", "directory-sync.zip", "examples/terminal.html"):
+                    raise ValueError(link)
+                child.attrSet("href", dest)
+                continue
             if url.scheme == "https":
                 continue
             if url.scheme or url.netloc or url.query:
@@ -100,7 +128,8 @@ def render(source, out):
                     raise ValueError(path)
                 target = out / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(path, target)
+                if rel != "examples/terminal.html":
+                    shutil.copyfile(path, target)
                 href = rel
             else:
                 raise ValueError((source, link))
@@ -124,7 +153,7 @@ class Audit(HTMLParser):
         if tag in ("script", "img", "link") and a.get("rel") != "canonical":
             if urlsplit(a.get("src", a.get("href", ""))).scheme:
                 raise ValueError("Unexpected external dependency")
-        if tag in ("a", "link", "script"):
+        if tag in ("a", "link", "script", "img"):
             self.links.append(a.get("href", a.get("src")))
 
 
@@ -150,7 +179,25 @@ def verify(out, base):
             count += 1
     if len({p[3] for p in PAGES}) != len(PAGES) or len({p[4] for p in PAGES}) != len(PAGES):
         raise ValueError("Duplicate page metadata")
+    with zipfile.ZipFile(out / "directory-sync.zip") as archive:
+        if len(archive.namelist()) != len(EXAMPLE):
+            raise ValueError("Unexpected example archive contents")
+        for name in EXAMPLE:
+            if archive.read("directory-sync/" + name) != (ROOT / "examples/directory-sync" / name).read_bytes():
+                raise ValueError(name)
     if base:
+        image = (out / "social.png").read_bytes()
+        if (not image.startswith(b"\x89PNG\r\n\x1a\n") or len(image) >= 1_000_000
+                or int.from_bytes(image[16:20], "big") != 1280
+                or int.from_bytes(image[20:24], "big") != 640):
+            raise ValueError("Expected a 1280 by 640 PNG social preview under 1 MB")
+        for path in pages:
+            html = (out / path).read_text()
+            for expected in (f'rel="canonical" href="{base}{path}"',
+                             f'property="og:image" content="{base}social.png"',
+                             f'property="og:url" content="{base}{path}"'):
+                if expected not in html:
+                    raise ValueError((path, expected))
         if len(ElementTree.parse(out / "sitemap.xml").getroot()) != len(PAGES):
             raise ValueError("Incomplete sitemap")
     elif (out / "sitemap.xml").exists():
@@ -167,6 +214,7 @@ def build(out, base):
             raise ValueError("Use an HTTPS documentation root ending in /")
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
     out.mkdir()
+    assets(out)
     for asset in ("site.css", "site.js"):
         shutil.copyfile(Path(__file__).with_name(asset), out / asset)
     index, urls = [], []
@@ -176,6 +224,14 @@ def build(out, base):
         urls.append(url)
         metadata = (f'<link rel="canonical" href="{escape(url)}">' if base else
                     '<meta name="robots" content="noindex,nofollow">')
+        if base:
+            metadata += (f'<meta property="og:type" content="website"><meta property="og:url" content="{escape(url)}">'
+                         f'<meta property="og:title" content="{escape(title)} | CloakSpec">'
+                         f'<meta property="og:description" content="{escape(description)}">'
+                         f'<meta property="og:image" content="{escape(base)}social.png">'
+                         '<meta property="og:image:alt" content="CloakSpec catches a change from deny to allow for users / delete">'
+                         '<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">'
+                         '<meta name="twitter:card" content="summary_large_image">')
         nav = ""
         groups = {"README.md": "Start here", "docs/permissions.md": "Integrate",
                   "docs/cli.md": "Reference", "SECURITY.md": "Project"}
@@ -194,12 +250,10 @@ def build(out, base):
         html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} | CloakSpec</title><meta name="description" content="{escape(description)}">{metadata}
-<link rel="stylesheet" href="site.css"><script defer src="search.js"></script><script defer src="site.js"></script></head>
+<link rel="icon" href="cloakspec.svg"><link rel="stylesheet" href="site.css"><script defer src="search.js"></script><script defer src="site.js"></script></head>
 <body><a class="skip" href="#content">Skip to guide</a>
-<header><div><a class="brand" href="index.html"><svg aria-hidden="true" viewBox="0 0 32 32">
-<path fill="currentColor" d="M16 1 29 7v10q0 8-13 14Q3 25 3 17V7z"/>
-<path d="m9 15 5 5 9-10" stroke="white" stroke-width="3" fill="none"/></svg>CloakSpec</a>
-<span>{version}{mark}</span><div class="search" hidden><input id="query" type="search" aria-label="Search guides and commands" aria-controls="hits" placeholder="Search guides">
+<header><div><a class="brand" href="index.html"><img alt="" width="34" height="34" src="cloakspec.svg">CloakSpec</a>
+<span>{version}{mark}</span><a class="github" href="https://github.com/123jsen/cloakspec">GitHub</a><div class="search" hidden><input id="query" type="search" aria-label="Search guides and commands" aria-controls="hits" placeholder="Search guides">
 <div id="hits" role="region" aria-label="Search results" hidden></div></div></div></header>
 <div class="layout"><nav class="sections" aria-label="Guides">{nav}</nav>
 <main id="content"><div class="kicker">Documentation / {escape(label)}</div>{body}

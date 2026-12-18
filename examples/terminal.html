@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Repair a missing audience · CloakSpec</title>
+<title>Test Keycloak permissions · CloakSpec</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#f5f5ed;color:#152c2b;font:17px/1.5 system-ui,sans-serif}
@@ -11,7 +11,7 @@ main{max-width:940px;margin:auto;padding:clamp(20px,5vw,62px) 20px}
 header,nav,aside{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header{justify-content:space-between;font-size:14px}
 strong{font-size:21px;letter-spacing:-.6px}
-strong:before{content:"✓";display:inline-grid;place-items:center;margin-right:8px;width:30px;height:30px;background:#175b50;border-radius:9px;color:#c0f98d}
+strong{display:flex;align-items:center;gap:9px}a{color:#046656}
 h1{font-size:clamp(32px,5.5vw,53px);line-height:1.1;letter-spacing:-.045em;margin:36px 0 16px}
 p{max-width:72ch}
 button{background:transparent;border:1px solid #a3b6ad;color:inherit;font:inherit;font-weight:600;border-radius:9px;padding:8px 14px;cursor:pointer}
@@ -29,54 +29,68 @@ article footer{padding:13px 19px;background:#22383c;color:#d4e5df}
 aside{font-size:15px;margin-top:18px}
 output{margin-left:auto;font-variant-numeric:tabular-nums}
 small{display:block;margin-top:20px;color:#44605e}
+@media(max-width:520px) {
+  main {padding:16px 14px}
+  h1 {margin:22px 0 12px;font-size:28px}
+  header {font-size:12px;gap:6px}
+  strong {font-size:18px;gap:4px}
+  strong svg {width:27px;height:27px}
+  nav {display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:16px 0 8px}
+  nav button {font-size:14px;padding:6px 4px}
+  article code {margin:12px 12px 0}
+  pre,article footer {padding:12px}
+  aside {margin:10px 0;gap:6px}
+  aside button {padding:6px 9px}
+}
 </style>
 <main>
-<header><strong>CloakSpec</strong><span>Offline replay · 0.9.0-rc.4</span></header>
-<h1>Repair a missing audience</h1>
-<p>A service token needs <code>dashboard</code> in its audience. Follow the command output from the first failing check to the fix.</p>
+<header><strong><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 64 64" role="img" aria-label="CloakSpec">  <path fill="#007765" d="M32 2 58 12v17c0 15-10 25-26 33C16 54 6 44 6 29V12Z"/>  <path fill="#004F4B" d="M32 2v60C16 54 6 44 6 29V12Z"/>  <path fill="#BDF698" d="m14 30 6-6 10 10 16-17 6 6-22 23Z"/></svg>CloakSpec</strong><span>Offline replay · 0.9.0-rc.4</span></header>
+<h1>Test a service account’s permissions</h1>
+<p>Directory sync may read users. It must never delete them. Follow the <a href="https://123jsen.github.io/cloakspec/test-keycloak-permissions.html" id="guide">quickstart</a> to try this example.</p>
 <nav aria-label="Jump to a step"></nav>
+<aside hidden><button id="play">Play</button><button id="prev">Back</button><button id="next">Next</button><output></output></aside>
 <section aria-live="polite">
 <article>
-<h2>1 · Create the test</h2>
-<code>$ cloakspec init</code>
-<pre>Created the offline audience project in cloakspec-example.
-  cloakspec test cloakspec-example
-Expect a failing case (exit 1). Add "dashboard" to Service.aud in cloakspec-example/candidate.json and repeat the command.
-To check an intentional change, run
-  cloakspec review cloakspec-example/suite.yaml --before cloakspec-example/baseline.json --after cloakspec-example/intended.json --intent cloakspec-example/intent.yaml</pre>
-<footer>Start in an empty directory. The command writes synthetic observations and the rules for checking them.</footer>
+<h2>1 · Check the baseline</h2>
+<code>$ cloakspec test suite.yaml --source baseline.json</code>
+<pre>Realm lab (fixture)
+Cases by token type · access 1 · ID 0 · UserInfo 0
+<span class="good">PASS   Directory sync</span>  [client=sync, fixture, token=access]
+       permission directory-api · users / read · allow
+       permission directory-api · users / delete · deny
+1 case, 0 failed or changed</pre>
+<footer>The suite expects read access and denies deletion. The baseline meets both expectations.</footer>
 </article>
 <article>
-<h2>2 · Find the regression</h2>
+<h2>2 · Review the proposed change</h2>
+<code>$ cloakspec review suite.yaml --before baseline.json --after candidate.json</code>
+<pre>Realm lab (fixture)
+Cases by token type · access 1 · ID 0 · UserInfo 0
+<span class="bad">FAIL   Directory sync</span>  [client=sync, fixture, token=access]
+       permission directory-api · users / read · allow → allow
+       permission directory-api · users / delete · <span class="bad">deny → allow</span> (expected deny → deny)
+1 of 1 configured case evaluated. 1 requires review.</pre>
+<footer>Exit 1. The service retained read access and gained permission to delete users.</footer>
+</article>
+<article>
+<h2>3 · Repair the synthetic example</h2>
+<code>candidate.json</code>
+<pre>  "scope": "delete",
+<span class="bad">- "decision": "allow"</span>
+<span class="good">+ "decision": "deny"</span></pre>
+<footer>Leave the read decision unchanged. In a real deployment, repair the policy and collect fresh observations.</footer>
+</article>
+<article>
+<h2>4 · Test the repaired project</h2>
 <code>$ cloakspec test</code>
-<pre>Claims only. No permission rules or approved changes applied.
+<pre>2/2 required permission checks match the matrix. No policies executed.
 Offline fixtures only. No Keycloak or application requests.
-<span class="bad">FAIL   Service</span>
-       /aud: missing required audience dashboard (check client scopes and audience mappers)
-       unexpected: remove audience × 1 (observed labels hidden)
-One case failed. Compare candidate.json with baseline.json and the assertions in suite.yaml.</pre>
-<footer>Exit 1. The service lost an audience that the suite requires. Check the candidate before changing any expectations.</footer>
-</article>
-<article>
-<h2>3 · Restore the audience</h2>
-<code>cloakspec-example/candidate.json</code>
-<pre>  "Service": {
-<span class="bad">-   "aud": ["account"],</span>
-<span class="good">+   "aud": ["account", "dashboard"],</span>
-    …</pre>
-<footer>Edit the synthetic candidate only. In a real deployment, fix the client configuration and collect fresh observations.</footer>
-</article>
-<article>
-<h2>4 · Repeat the test</h2>
-<code>$ cloakspec test</code>
-<pre>Claims only. No permission rules or approved changes applied.
-Offline fixtures only. No Keycloak or application requests.
-<span class="good">PASS   Service</span>
+<span class="good">PASS   Directory sync</span>
 One case passed.</pre>
-<footer>Exit 0. The candidate satisfies the same assertion that caught the regression.</footer>
+<footer>Exit 0. Both required checks are present and both decisions match. The project test also uses rules.yaml to catch deleted tests.</footer>
 </article>
 </section>
-<aside hidden><button id="play">Play</button><button id="prev">Back</button><button id="next">Next</button><output></output></aside>
+
 <small>Recorded CLI output with a condensed file edit. Use the arrow keys to step through it. This page runs offline and executes no commands.</small>
 </main>
 <script>
@@ -84,7 +98,7 @@ const frames = Array.from(document.querySelectorAll('article'))
 const find = id => document.getElementById(id)
 const play = find('play'), prev = find('prev'), next = find('next')
 let current = 0, timer = null
-const tabs = ['1. Init','2. Fail','3. Repair','4. Pass'].map((label, i) => {
+const tabs = ['1. Baseline','2. Review','3. Repair','4. Pass'].map((label, i) => {
   const button = document.createElement('button')
   button.textContent = label
   button.onclick = () => move(i)

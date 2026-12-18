@@ -1,10 +1,10 @@
 # Choose a Keycloak test
 
-Choose the row that matches the change you are reviewing. For example, a reader role can stay the same while a new policy lets readers refund invoices.
+Choose the row that matches the change you are reviewing. Start with the [directory sync quickstart](quickstart.md) to see the difference between a missing test and an unexpected grant.
 
 | Question | Start with | What you still need |
 |---|---|---|
-| Did we ask about everyone who can refund? | `coverage` against an independent set of rules | A reviewer who knows which people and service accounts belong in that set |
+| Would CI catch a missing denial check? | `coverage` against an independent set of rules | A reviewer who knows which people and service accounts belong in that set |
 | Does the supplied evidence satisfy our assertions? | `test SUITE --source FILE` | Confidence in the source of those observations |
 | Did the proposed change grant anything else? | `review` with an approved baseline | Explicit checks for custom claims and the correct token type |
 | How does Keycloak decide? | [Policy simulation](permissions.md#evaluate-the-same-policy-in-keycloak) on a disposable import | A separate check that the application enforces the decision |
@@ -13,7 +13,7 @@ Choose the row that matches the change you are reviewing. For example, a reader 
 
 The examples below run offline from the repository root with `cloakspec` on PATH. All inputs are synthetic. Run each block separately. Two commands intentionally return exit 1.
 
-## A viewer can refund an invoice
+## A policy grants an unexpected permission
 
 Check whether the suite asks every question in the reviewed rules.
 
@@ -27,7 +27,7 @@ Expect **6/6** and exit 0. Three identities each have a read and a refund check.
 cloakspec test examples/permissions
 ```
 
-Expect **two failures** and exit 1. Viewer and Background worker gained the refund permission. Manager remains allowed. For the [editable exercise](quickstart.md), fix the synthetic observations one at a time. In a real review, repair the policy and collect new observations. Keep your rules independent.
+Expect **two failures** and exit 1. Viewer and Background worker gained the refund permission. Manager remains allowed. For the [editable exercise](quickstart.md#run-the-offline-example), fix the synthetic observations one at a time. In a real review, repair the policy and collect new observations. Keep your rules independent.
 
 ## A service gained an extra role
 

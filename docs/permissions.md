@@ -1,8 +1,17 @@
 # Regression tests for Keycloak Authorization Services
 
-A change to the refund policy can give readers permission to issue refunds while their roles stay the same. Define the expected decision for each identity, resource and scope. CloakSpec can compare saved decisions offline or ask Keycloak to evaluate the approved and proposed policies.
+An authorization policy can grant access even when every role assignment stays the same. Define the expected decision for each identity, resource and scope. CloakSpec can compare saved decisions offline or ask Keycloak to evaluate the approved and proposed policies.
 
-For the installed binary alone, start with the [portable invoice walkthrough](quickstart.md). Use the following examples when the synthetic inputs are available.
+For the installed binary alone, start with the [portable invoice walkthrough](quickstart.md#run-the-offline-example). Use the following examples when the synthetic inputs are available.
+
+## Choose the input files
+
+| Files in `examples/permissions` | What runs |
+|---|---|
+| `baseline.json` and `candidate.json` | `review` compares saved decisions by case name. |
+| `approved.json` and `regression.json` | `review --realms` imports two revisions of the same realm into temporary Keycloak containers. |
+
+A permission suite needs an [evaluator declaration](#write-your-own-test) even for fixtures. Leave the credential variables unset for offline tests. For one file, use `test SUITE --source FIXTURE` or `test SUITE --realm IMPORT`.
 
 ## Try the regression offline
 

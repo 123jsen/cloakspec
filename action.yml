@@ -1,5 +1,5 @@
-name: CloakSpec
-description: Review a proposed Keycloak fixture against an approved suite and baseline
+name: CloakSpec · Review Keycloak fixtures
+description: Check permissions and token claims in offline fixtures against a trusted suite and baseline
 author: 123jsen
 branding:
   icon: shield

@@ -6,6 +6,15 @@ Include the CloakSpec and Keycloak versions, operating system, command, expected
 
 Report a false pass, an approval that accepts an unintended grant, a disclosure of unexpected claim values or a partial report presented as a success. Use the current source revision to check whether the problem persists.
 
+## Choose a test environment
+
+| Mode | What CloakSpec reads or contacts |
+|---|---|
+| Offline project or JSON fixtures | Local suites and observations. The GitHub Action also downloads the released executable. |
+| Loopback issuer | A local test server with the test credentials named by your suite. |
+| Realm imports | Local synthetic JSON and a dedicated Linux Docker daemon that starts disposable Keycloak containers. |
+| Application exercise | A disposable issuer and any specified local application. A write test also needs a separate local observer. |
+
 ## Trust boundaries
 
 - The baseline, assertions, intent, binary and workflow must be reviewed independently of the proposed data. Keep the candidate separate. Never use an automatically regenerated policy to approve the change that produced it.
@@ -19,7 +28,9 @@ Report a false pass, an approval that accepts an unintended grant, a disclosure 
 
 Pull request workflows use read-only repository permissions. They do not run the live Keycloak matrix or prepare releases. Review changes to workflows, local actions and test scripts before merging. Use a dedicated runner for tests that need Docker.
 
-Only the final draft job requests repository write access. It runs after the tagged revision passes the [release checks](CONTRIBUTING.md#rehearse-a-release). It downloads the verified archives without checking out or executing project code. Treat build artifacts as test output until a maintainer reviews and publishes the release.
+The documentation workflow publishes a static artifact from `main`. Only its deployment job gets Pages write and identity token permissions. It does not check out source.
+
+Only the final release draft job requests repository contents write access. It runs after the tagged revision passes the [release checks](CONTRIBUTING.md#rehearse-a-release). It downloads the verified archives without checking out or executing project code. Treat build artifacts as test output until a maintainer reviews and publishes the release.
 
 ## Providers, upgrades and application requests
 

@@ -10,6 +10,16 @@ body:
       label: CLI version, platform and Keycloak version if applicable
     validations:
       required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which inputs did you use?
+      options:
+        - Local project or JSON fixtures
+        - Realm imports in Docker
+        - Loopback issuer
+        - Application or login
+        - Installation or other
   - type: textarea
     id: steps
     attributes:

@@ -61,7 +61,7 @@ pub fn parse_fixture(file: &[u8], s: &Suite) -> Result<Vec<Evidence>> {
         !(map.contains_key("realm")
             && (map.contains_key("clients") || map.contains_key("users"))
             && map["realm"].is_string()),
-        "this looks like a Keycloak realm export. Supply JSON claims keyed by case name or a loopback test server. For two trusted synthetic imports use review --realms"
+        crate::input::WrongInput::ExpectedFixture
     );
     for c in &s.cases {
         let value = map

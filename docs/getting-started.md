@@ -2,6 +2,8 @@
 
 Pick one application and identify the client, the user and the value the application reads. Check which token carries that value. A group in the access token cannot help an application that reads groups from the ID token.
 
+Use [one application](#start-with-just-one-application) for a focused test or draft cases for all three outputs below. For a first offline permission test, start with the [quickstart](quickstart.md).
+
 ## Start from an invented realm
 
 Start in the extracted archive or at the repository root. Copy the synthetic files to a scratch directory so the commands below can write new files safely. This synthetic realm has a public client, an invented group and one enabled user. It has no passwords or client secrets. Keep the approved copy unchanged.
@@ -53,6 +55,25 @@ The first command reports `0 blocking issues · 1 token hint`. It points to `cas
 
 Hints need a required claim and explicit settings on all matching mappers in the requested scopes. Negative assertions, implicit settings and other mappers that could already supply the claim suppress the hint. A missing hint gives no assurance that the claim was issued.
 
+## Adapt the example
+
+- Recreate just the relevant synthetic clients, users, role mappings, groups and requested scopes in a test realm. Use public-safe labels. Remove integrations with external services. Keep secrets and credentials out of the input from the start.
+- For templated configurations render the test variant to a JSON object first. An import must have an enabled non-master realm, unique clients and valid scope references. The preflight rejects client secrets and user credentials. It cannot recognize every sensitive value.
+- Make an independently reviewed assertion. A role consumed by the client `dashboard` might require `path: /resource_access/dashboard/roles` and `check: {op: contains, value: [reader]}`. A group might require `/groups` on the ID token. Do not infer desired grants from observed candidate data.
+- Choose `--temporary-evaluator` for disposable user simulations or configure a dedicated [test evaluator](compatibility.md). The guided command uses a temporary evaluator for users. Existing servers require a named evaluator.
+
+## Run on a trusted Linux test host
+
+Use an isolated daemon with no production access. Set `CLOAKSPEC_DOCKER_HOST` to the Unix socket URL for that daemon. For example, use `export CLOAKSPEC_DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"` if that socket belongs to your isolated test daemon. Only use reviewed synthetic imports. In this example the second file disables ID-token inclusion.
+
+```sh
+docker --host "$CLOAKSPEC_DOCKER_HOST" pull quay.io/keycloak/keycloak:26.8.3
+cloakspec realm doctor original.json --suite suite.yaml --docker
+cloakspec review suite.yaml --before original.json --after examples/surfaces/after-realm.json --realms
+```
+
+Expect exit 1. Inspect `clientScopes[1].protocolMappers[0].config.id.token.claim`, restore the flag in a copy and rerun. See [the full guide](cli.md) for profiles and scope combinations.
+
 ## Resolve a duplicate username
 
 Look for one record with the requested username in the synthetic import. It must be enabled. Filtering out disabled entries first can hide a duplicate. Keycloak's [user search API](https://www.keycloak.org/docs-api/latest/javadocs/org/keycloak/admin/client/resource/UsersResource.html) has separate filters for matching the full username and checking whether a user is enabled.
@@ -72,25 +93,6 @@ cloakspec realm doctor duplicate.json --suite groups.yaml --selected
 ```
 
 Both commands exit 1. The first reports zero selectable test users and explains the username issue. The second reports `cases[0] needs a unique enabled user`. Both cases reference the same user, so both fail. Remove the duplicate from the synthetic copy or rerun with `original.json` for exit 0. CloakSpec compares the username as written. It does not predict how a custom user store normalizes them.
-
-## Adapt the example
-
-- Recreate just the relevant synthetic clients, users, role mappings, groups and requested scopes in a test realm. Use public-safe labels. Remove integrations with external services. Keep secrets and credentials out of the input from the start.
-- For templated configurations render the test variant to a JSON object first. An import must have an enabled non-master realm, unique clients and valid scope references. The preflight rejects client secrets and user credentials. It cannot recognize every sensitive value.
-- Make an independently reviewed assertion. A role consumed by the client `dashboard` might require `path: /resource_access/dashboard/roles` and `check: {op: contains, value: [reader]}`. A group might require `/groups` on the ID token. Do not infer desired grants from observed candidate data.
-- Choose `--temporary-evaluator` for disposable user simulations or configure a dedicated [test evaluator](compatibility.md). The guided command uses a temporary evaluator for users. Existing servers require a named evaluator.
-
-## Run on a trusted Linux test host
-
-Use an isolated daemon with no production access. Set `CLOAKSPEC_DOCKER_HOST` to the Unix socket URL for that daemon. For example, use `export CLOAKSPEC_DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"` if that socket belongs to your isolated test daemon. Only use reviewed synthetic imports. In this example the second file disables ID-token inclusion.
-
-```sh
-docker --host "$CLOAKSPEC_DOCKER_HOST" pull quay.io/keycloak/keycloak:26.8.3
-cloakspec realm doctor original.json --suite suite.yaml --docker
-cloakspec review suite.yaml --before original.json --after examples/surfaces/after-realm.json --realms
-```
-
-Expect exit 1. Inspect `clientScopes[1].protocolMappers[0].config.id.token.claim`, restore the flag in a copy and rerun. See [the full guide](cli.md) for profiles and scope combinations.
 
 ## What to fix first
 

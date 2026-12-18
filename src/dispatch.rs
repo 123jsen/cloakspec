@@ -4,7 +4,9 @@ use crate::{
     cli::{Cli, Command, RealmTask, Source, SuiteTask},
     coverage, discover, disposable, doctor, draft,
     engine::{assess, collect, load, render},
-    exercise, matrix, migration, profiles, review, snapshot, versions,
+    exercise,
+    input::input_hint,
+    matrix, migration, profiles, review, snapshot, versions,
 };
 use anyhow::{Context, Result, ensure};
 
@@ -97,7 +99,9 @@ pub async fn run(cli: Cli) -> Result<bool> {
             }
             let realm = realm.context("select --rules or --realm")?;
             let suite = load(&suite)?;
-            let import = disposable::Import::read(&realm, &suite)?;
+            let import = disposable::Import::read(&realm, &suite).map_err(|e| {
+                input_hint(e, "For permission coverage use cloakspec coverage SUITE --rules RULES. To check a fixture use cloakspec test SUITE --source FILE")
+            })?;
             let report = coverage::inventory(import.config(), &suite)?;
             report.print(cli.json)?;
             return Ok(report.complete());
@@ -132,7 +136,13 @@ pub async fn run(cli: Cli) -> Result<bool> {
                 let version = image_version
                     .as_deref()
                     .unwrap_or(versions::default_version());
-                let mut import = disposable::Import::read(&path, &s)?
+                let mut import = disposable::Import::read(&path, &s)
+                    .map_err(|e| {
+                        input_hint(
+                            e,
+                            "For saved observations use cloakspec test SUITE --source FILE",
+                        )
+                    })?
                     .providers(&provider)?
                     .with_jobs(jobs);
                 let observed = disposable::collect(&mut import, &s, version).await?;
@@ -154,16 +164,29 @@ pub async fn run(cli: Cli) -> Result<bool> {
         } => (suite, Some(before), after),
     };
     let s = load(&file)?;
+    let hint = if base.is_some() {
+        "For two trusted synthetic imports use cloakspec review SUITE --realms --before A --after B without --watched-only"
+    } else {
+        "For a trusted synthetic import use cloakspec test SUITE --realm IMPORT"
+    };
     let old = if let Some(previous) = base {
         ensure!(
             source.contains("://") == previous.contains("://"),
             "compare two fixtures or two test servers"
         );
-        Some(collect(&previous, &s, jobs).await.context("baseline")?)
+        Some(
+            collect(&previous, &s, jobs)
+                .await
+                .map_err(|e| input_hint(e, hint))
+                .context("baseline")?,
+        )
     } else {
         None
     };
-    let new = collect(&source, &s, jobs).await.context("candidate")?;
+    let new = collect(&source, &s, jobs)
+        .await
+        .map_err(|e| input_hint(e, hint))
+        .context("candidate")?;
     let live = source.contains("://");
     let reports = assess(&s, old.as_deref(), &new, live)?;
     let input = if live { "loopback" } else { "fixture" };

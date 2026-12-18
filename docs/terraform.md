@@ -1,6 +1,6 @@
 # Review Keycloak access changes in a Terraform plan
 
-Render the approved realm and the proposed realm with synthetic data. CloakSpec asks Keycloak to evaluate both and uses the Terraform plan to identify the change that may explain a different outcome.
+Render the approved realm and the proposed realm with synthetic data. CloakSpec evaluates the two imports in separate Keycloak containers. The optional plan helps locate configuration changes that may explain differences in access. A plan alone cannot establish what Keycloak will allow.
 
 ## Reproduce a change
 

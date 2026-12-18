@@ -1,0 +1,9 @@
+realm: lab
+evaluator: {client: cloakspec-evaluator, secret_env: CLOAKSPEC_EVALUATOR, temporary: true}
+cases:
+  - name: Directory sync
+    client: sync
+    secret_env: CLOAKSPEC_SYNC
+    permissions:
+      - {resource_server: directory-api, resource: users, scope: read, expect: allow}
+      - {resource_server: directory-api, resource: users, scope: delete, expect: deny}

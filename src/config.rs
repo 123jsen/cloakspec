@@ -30,7 +30,7 @@ pub fn read(path: &Path) -> Result<Value> {
     })?;
     ensure!(
         data.get("realm").is_some() || data.get("clients").is_some(),
-        "expected a named synthetic Keycloak import with realm and clients. For claims keyed by case name use cloakspec test SUITE --source FILE. For missing permission tests use cloakspec coverage SUITE --rules RULES"
+        crate::input::WrongInput::ExpectedRealm
     );
     ensure!(
         data["realm"]

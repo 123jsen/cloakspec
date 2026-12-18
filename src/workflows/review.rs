@@ -1,5 +1,6 @@
 //! Collect both inputs and attach optional explanations after the strict decision check.
 use crate::{
+    input::input_hint,
     review::{Plan, paired},
     suite::Report,
 };
@@ -9,7 +10,7 @@ use std::path::Path;
 
 #[derive(clap::Args)]
 pub struct Options {
-    /// Trusted suite of test identities and independent assertions.
+    /// YAML suite specifying the identities, permissions and claims to test.
     pub(crate) suite: std::path::PathBuf,
     /// Limit comparison to watched paths and explicit decisions. Ignores other role or audience changes.
     #[arg(long, conflicts_with_all=["intent","markdown","realms"])]
@@ -26,13 +27,13 @@ pub struct Options {
     /// Candidate in the same format as --before.
     #[arg(long)]
     pub(crate) after: String,
-    /// Trusted YAML declaration of exactly the expected changes.
+    /// Approved changes to roles, audiences or groups. Specify permission changes in the suite.
     #[arg(long)]
     intent: Option<std::path::PathBuf>,
-    /// Start and remove two disposable Keycloak containers in sequence. Requires a pre-pulled image.
+    /// Treat both files as trusted synthetic imports for the same realm. Run each in a separate disposable Keycloak container on Linux. Preload the images first.
     #[arg(long)]
     realms: bool,
-    /// Explain explicit scope binding edits and require coverage from a trusted matrix.
+    /// With --realms, check scope binding edits and coverage against trusted rules. Text or JSON only.
     #[arg(long, requires="realms",conflicts_with_all=["markdown","junit"])]
     rules: Option<std::path::PathBuf>,
     /// Require cases for every enabled non-evaluator service and each explicit optional scope on both imports.
@@ -73,9 +74,15 @@ pub async fn run(o: Options, json: bool, junit: bool, jobs: u8) -> Result<bool> 
     let mut bindings = None;
     let mut imports = None;
     let mut terraform = None;
+    let fixture_hint = "For two fixtures omit --realms and its options. Use cloakspec review SUITE --before A --after B";
+    let realm_hint = "For two trusted synthetic imports use cloakspec review SUITE --realms --before A --after B";
     let (before, after, input) = if o.realms {
-        let raw = crate::config::read(Path::new(&o.before)).context("baseline import")?;
-        let proposed = crate::config::read(Path::new(&o.after)).context("candidate import")?;
+        let raw = crate::config::read(Path::new(&o.before))
+            .map_err(|e| input_hint(e, fixture_hint))
+            .context("baseline import")?;
+        let proposed = crate::config::read(Path::new(&o.after))
+            .map_err(|e| input_hint(e, fixture_hint))
+            .context("candidate import")?;
         if let (Some(template), Some(coverage)) = (&rules, &audit) {
             let edits = crate::realm::diff::compare(&raw, &proposed, template, &suite)?;
             if !coverage.complete() || edits.undeclared_targets > 0 {
@@ -136,9 +143,11 @@ pub async fn run(o: Options, json: bool, junit: bool, jobs: u8) -> Result<bool> 
         (
             crate::engine::collect(&o.before, &suite, jobs)
                 .await
+                .map_err(|e| input_hint(e, realm_hint))
                 .context("incomplete baseline review")?,
             crate::engine::collect(&o.after, &suite, jobs)
                 .await
+                .map_err(|e| input_hint(e, realm_hint))
                 .context("incomplete candidate review")?,
             if live {
                 "loopback".to_owned()

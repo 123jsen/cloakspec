@@ -2,14 +2,15 @@
 
 ## Choose a command
 
-Start with `cloakspec init --example permissions` followed by `cloakspec test`. The [editable walkthrough](quickstart.md) needs no server. See [which test fits your change](use-cases.md) for runnable examples. Use `cloakspec COMMAND --help` to see which inputs and report formats a command accepts.
+Start with the [directory sync example](quickstart.md) or use `cloakspec init --example permissions` followed by `cloakspec test` for the built-in tutorial. Both run offline. See [which test fits your change](use-cases.md) for runnable examples. Use `cloakspec COMMAND --help` to see which inputs and report formats a command accepts.
 
 | Goal | Command | What a pass establishes |
 |---|---|---|
 | Start locally | `init [DIR]` or `init [DIR] --example permissions` | Files created. The sample candidate intentionally fails. |
 | Repeat the project check | `test [DIR]` | All supplied checks and the strict fixture review passed. Any required matrix is complete. |
 | Check one observation | `test SUITE --source FILE_OR_URL` or `test SUITE --realm IMPORT` | The selected assertions hold on one input. |
-| Approve a change | `review SUITE --before A --after B` | All assertions pass. Every approved change occurred and no other changes occurred in the checked sets. Add `--intent FILE` for an approved role or audience change. |
+| Check an approved change | `review SUITE --before A --after B` | Candidate claim assertions pass. Both sides match their expected permission decisions. Changes in the checked sets match the approved changes. |
+| Compare two realm imports | `review SUITE --realms --before A --after B` | The same checks passed after Keycloak evaluated each revision of the same named realm in a separate disposable container. |
 | Inspect only declared drift | `review SUITE --before A --after B --watched-only` | Watched paths and explicit decisions agree. Other role or audience changes can escape this check. |
 | Find missing tests | `coverage SUITE --rules RULES` or `coverage SUITE --realm IMPORT` | Required permission checks or service and scope selection are covered. No policies executed. |
 | Author a suite | `suite draft`, `suite matrix`, `suite validate`, `suite profiles`, `suite schema` | Generated inputs, validation and reference information only. |
@@ -50,25 +51,24 @@ All these modes accept text or `--json`. JUnit and Markdown cannot represent all
 
 Each write in `cases[].requests` records `operation`, `target`, method, path, expected and actual status, `state` and `state_matches`. State is `unchanged`, `allowed` for the declared post-success state, or `other`. `json_matches` is present only for a requested body assertion on a matching status. Raw bodies and actual state values are withheld.
 
-## Command aliases
-
-Use the commands on the right in new scripts. CloakSpec accepts the aliases on the left for compatibility.
-
-| Alias | Recommended command |
-|---|---|
-| `init --invoices` | `init --example permissions` |
-| `run SUITE --source FILE` or `run SUITE --realm FILE` | `test SUITE` with the same explicit source |
-| `compare SUITE --before A --after B` | `review SUITE --before A --after B --watched-only`. Never combine it with an intent, Markdown or disposable imports. |
-| `matrix RULES --check SUITE` | `coverage SUITE --rules RULES` |
-| `matrix RULES` | `suite matrix RULES` |
-| `draft`, `validate`, `profiles`, `schema` | Prefix each with `suite` |
-| `discover`, `doctor`, `versions` | Prefix each with `realm` |
-
-Run the examples from the repository root with the [installed CLI](../README.md#install-from-source) on PATH. Use a new directory for generated files.
+Run the examples from the repository root with the [installed CLI](../README.md#install) on PATH. Use a new directory for generated files.
 
 ## Check authorization decisions
 
 [Exercise a resource and scope policy](permissions.md) when a role alone cannot tell you whether an action is allowed. Add `permissions` to a user or service case. Use `test --realm` to evaluate one synthetic import or `review --realms` to compare two. Start a policy with `suite draft --resource NAME --allow read --deny delete` and a selected identity and evaluator.
+
+## Choose fixtures or realm imports
+
+A suite specifies what should happen. Fixtures record what happened. Realm imports configure the Keycloak server that evaluates your tests. The JSON files are different.
+
+| Inputs | Command |
+|---|---|
+| One fixture | `cloakspec test suite.yaml --source candidate.json` |
+| Two fixtures | `cloakspec review suite.yaml --before baseline.json --after candidate.json` |
+| One trusted import | `cloakspec test suite.yaml --realm old-realm.json` |
+| Two trusted imports | `cloakspec review suite.yaml --realms --before old-realm.json --after new-realm.json` |
+
+Use `--realm` for one import and `--realms` with a pair of imports. Both imports must match the suite's realm name. Use a dedicated Linux Docker daemon and [preload the selected images](#compare-test-exports-or-versions). A pair of [loopback issuers](#test-issuer) uses the same syntax as two fixtures and contacts both servers. Add `--intent FILE` for approved audience, role or group changes. Specify a permission transition with [`before` and `expect`](permissions.md#review-an-intentional-change).
 
 ## Prepare a test import
 
@@ -284,10 +284,10 @@ cloakspec review --watched-only examples/suite.yaml \
 
 ## Suite behavior
 
-- Provide `realm`, a unique name per case, `client`, and one or more assertions under `expect`. Optional `scopes` is a list of scope names. Secret environment variable names must begin with `CLOAKSPEC_`.
+- Provide `realm`, a unique name per case, `client`, and at least one check under `expect` or `permissions`. Optional `scopes` is a list of scope names. Secret environment variable names must begin with `CLOAKSPEC_`.
 - A case with `user` uses the suite's evaluator credentials for Keycloak's [client scope simulation](https://www.keycloak.org/docs-api/latest/rest-api/index.html). The test realm grants the inspector read/query rights for users, clients and realm settings. This checks example claims and does not exercise an interactive login, MFA or an application's authorization decisions.
 - A case with `secret_env` uses that client's actual client-credentials grant. CloakSpec inspects the JWT returned directly by the test issuer. It does not verify JWT signatures and must never be used to authorize requests. Live sources are limited to loopback, with proxy discovery and HTTP redirects disabled. Use only trusted suites and servers.
-- Each assertion uses an RFC 6901 JSON Pointer, such as `/resource_access/dashboard/roles`. Escape `/` in a key as `~1` and `~` as `~0`.
+- Each claim assertion uses an RFC 6901 JSON Pointer, such as `/resource_access/dashboard/roles`. Escape `/` in a key as `~1` and `~` as `~0`.
 
 | Operation | Value | Semantics |
 |---|---|---|
@@ -305,7 +305,7 @@ Set operations accept either a single string or an array of strings. Use a posit
 
 ### Read JSON and JUnit reports
 
-For single-source `test SUITE`, `review --watched-only` and `review`, use the default text output, `--json` for a report with `schema_version: 1`, or `--junit` for XML. Each format writes to stdout. JSON includes the realm, input kind, failure count and cases. Case modes distinguish fixtures, scope simulation and service tokens. Any case with failures or changed paths counts once. A watched change can fail CI even if assertions still pass. JUnit records that case as `DRIFT`. Each case reports `token`. `token_counts` separates the three surfaces, including fixture cases. `review` adds coverage, matched and missing changes, unexpected counts, optional mapping hints and `findings` with a code, location, observed configuration edit and suggested correction. Only `--realms` compares mapper configurations. It also supports `--markdown`. Setup errors go to stderr and produce no report. For `review --json` only, add [`--json-errors`](ci.md#read-a-review-in-ci) to request a separate error object.
+For single-source `test SUITE` and reviews without `--rules`, use the default text output, `--json` for a report with `schema_version: 1`, or `--junit` for XML. Each format writes to stdout. JSON includes the realm, input kind, failure count and cases. Case modes distinguish fixtures, scope simulation and service tokens. Any case with failures or changed paths counts once. A watched change can fail CI even if assertions still pass. JUnit records that case as `DRIFT`. Each case reports `token`. `token_counts` separates the three surfaces, including fixture cases. `review` adds coverage, matched and missing changes, unexpected counts, optional mapping hints and `findings` with a code, location, observed configuration edit and suggested correction. Only `--realms` compares mapper configurations. It also supports `--markdown`. Setup errors go to stderr and produce no report. For `review --json` only, add [`--json-errors`](ci.md#read-a-review-in-ci) to request a separate error object.
 
 Keep suite metadata public-safe. Reports include realm, client, case names, assertion paths and short role or audience labels from declared set checks. Extra values observed in tokens stay hidden. Hints suggest where to look. They cannot establish why a role was assigned.
 
@@ -317,7 +317,7 @@ Keep suite metadata public-safe. Reports include realm, client, case names, asse
 | 1 | Failed assertion, drift in compare, missing or extra change in review, or a coverage gap |
 | 2 | Invalid input or operational error |
 
-The comparison includes baseline failures for context. The same realm name and credential environment variables are used on both sides. Importing the same fixture into two versions can reveal differences in defaults. It does not reproduce a database migration. Only use disposable test realms with synthetic identities.
+Baseline claim failures give context. An approved repair can pass with entries in `baseline_failures` if the candidate satisfies the assertions and the change matches the approval. Both permission decisions must match their respective expectations. The same realm name and credential environment variables are used on both sides. Importing the same fixture into two versions can reveal differences in defaults. It does not reproduce a database migration. Only use disposable test realms with synthetic identities.
 
 ## Automate a check
 
@@ -325,4 +325,18 @@ The comparison includes baseline failures for context. The same realm name and c
 cloakspec test examples/suite.yaml --source examples/baseline.json --json > report.json
 ```
 
-Check the exit status before parsing. For single-source `test SUITE`, `review --watched-only` and `review`, require `schema_version` 1 and read `failed` and `cases`. A case has `name`, `client`, `mode`, `failures` and `changed_paths`. Comparisons add `baseline_failures`. A case with changes but no failures is drift. Treat diagnostic strings as human text. Ignore additional JSON fields. `suite validate --json` only checks the suite and has a separate response.
+Check the exit status before parsing. For `review --realms --rules`, follow the [version 2 report format](#opt-in-permission-reports). For single-source `test SUITE` and reviews without `--rules`, require `schema_version` 1 and read `failed` and `cases`. A case has `name`, `client`, `mode`, `failures` and `changed_paths`. Comparisons add `baseline_failures`. A case with changes but no failures is drift. Treat diagnostic strings as human text. Ignore additional JSON fields. `suite validate --json` only checks the suite and has a separate response.
+
+## Command aliases
+
+Use the commands on the right in new scripts. CloakSpec accepts the aliases on the left for compatibility.
+
+| Alias | Recommended command |
+|---|---|
+| `init --invoices` | `init --example permissions` |
+| `run SUITE --source FILE` or `run SUITE --realm FILE` | `test SUITE` with the same explicit source |
+| `compare SUITE --before A --after B` | `review SUITE --before A --after B --watched-only`. Never combine it with an intent, Markdown or disposable imports. |
+| `matrix RULES --check SUITE` | `coverage SUITE --rules RULES` |
+| `matrix RULES` | `suite matrix RULES` |
+| `draft`, `validate`, `profiles`, `schema` | Prefix each with `suite` |
+| `discover`, `doctor`, `versions` | Prefix each with `realm` |

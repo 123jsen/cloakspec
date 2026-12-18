@@ -19,6 +19,11 @@ def check_queries(page):
         "how do I test a denied POST": coverage + "test-a-denied-post-for-side-effects",
         "Keycloak database upgrade": coverage + "test-an-upgrade-on-one-database",
         "--json-errors": "keycloak-ci.html#read-a-review-in-ci",
+        "quickstart": "test-keycloak-permissions.html",
+        "directory sync": "test-keycloak-permissions.html",
+        "realm imports": "cli.html#choose-fixtures-or-realm-imports",
+        "--realm": "cli.html#choose-fixtures-or-realm-imports",
+        "--realms": "index.html#review-a-keycloak-realm-change",
         "GitHub Actions": "keycloak-ci.html#use-the-github-action",
         "Homebrew": "index.html#homebrew",
         "Terraform plan": "terraform-keycloak-access.html",
@@ -67,7 +72,7 @@ def check(folder):
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.on("request", lambda req: external.append(req.url) if not req.url.startswith("file:") else None)
         pages = sorted(folder.glob("*.html"))
-        for width in (390, 1366):
+        for width in (320, 390, 768, 1366):
             page.set_viewport_size({"width": width, "height": 844})
             for name in pages:
                 page.goto(name.as_uri())
@@ -75,6 +80,9 @@ def check(folder):
                 assert page.locator("#query").is_visible() and page.locator("[aria-current]").count() == 1
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, name)
             page.goto((folder / "index.html").as_uri())
+            assert page.locator("main pre").first.evaluate("e => e.querySelector('code').scrollWidth <= e.querySelector('code').clientWidth")
+            assert page.locator('a[href="directory-sync.zip"]').count() >= 1
+            assert page.locator(".brand img").evaluate("e => e.naturalWidth > 0")
             check_queries(page)
             page.locator("#query").fill("missing tests")
             page.keyboard.press("ArrowDown")
@@ -89,6 +97,7 @@ def check(folder):
             page.wait_for_function('document.querySelector("pre button").textContent !== "Copy"', timeout=2500)
             print(f"PASS {len(pages)} guides at {width}px, search, keyboard, empty result, escape and copy")
             page.goto((folder / "examples/terminal.html").as_uri())
+            assert page.locator("#guide").get_attribute("href") == "../test-keycloak-permissions.html"
             assert page.locator("article:visible").count() == 1
             page.locator("#play").click()
             assert page.locator("#play").inner_text() == "Pause"

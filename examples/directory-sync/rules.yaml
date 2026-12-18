@@ -1,0 +1,11 @@
+realm: lab
+evaluator: {client: cloakspec-evaluator, secret_env: CLOAKSPEC_EVALUATOR, temporary: true}
+subjects:
+  - {name: Directory sync, client: sync, secret_env: CLOAKSPEC_SYNC}
+modules:
+  - name: directory
+    actions:
+      - {scope: read, allow: ["*"]}
+      - {scope: delete, allow: []}
+bindings:
+  - {module: directory, resource_server: directory-api, resource: users}

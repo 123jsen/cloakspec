@@ -134,7 +134,7 @@ def check_guide(bundle, work):
         (0, ["Offline preview", "3 planned POSTs", "No login", "403", "201"]),
     ]
     quickstart = (bundle / "docs/quickstart.md").read_text()
-    snippet = quickstart.split("```text\n", 1)[1].split("```", 1)[0]
+    snippet = quickstart.split("## Run the offline example", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
     for index, (script, (code, expected)) in enumerate(zip(scripts, checks, strict=True)):
         command = shlex.split(script.replace("\\\n", " "))
         assert command[0] == "cloakspec"

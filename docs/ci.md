@@ -1,14 +1,30 @@
-# Review Keycloak claim changes from another repository
+# Test Keycloak permissions and token claims in CI
 
-This walkthrough needs an installed CloakSpec CLI, a POSIX shell, `awk` and a fresh directory. Your project can use its own language and build system. The review consumes one candidate JSON object keyed by case name, plus three independently reviewed policy files. All labels and values in this exercise are synthetic.
+Choose the review that matches your inputs.
 
-[Install the CLI](../README.md#install) for the local exercise. For GitHub Actions, choose the packaged Action below or the full source-build template.
+| What you have | How to check it |
+|---|---|
+| Trusted suite and two fixtures | [Run the GitHub Action](#use-the-github-action) to compare recorded decisions and claims. |
+| Independent permission rules | [Check coverage](#check-permission-coverage-in-ci) with the installed CLI before comparing decisions. |
+| An untrusted pull request | [Read only the proposed JSON](#use-the-github-workflow) and load the suite, baseline and approvals from the protected branch. |
+| Two trusted synthetic realm imports | [Run Keycloak](#live-checks) on a dedicated Linux Docker host. |
+
+## Check permission coverage in CI
+
+Use the [directory sync example](quickstart.md) in a trusted checkout under `examples/directory-sync`. With [CloakSpec installed](../README.md#install), start in the repository root.
+
+```sh
+cloakspec coverage examples/directory-sync/suite.yaml --rules examples/directory-sync/rules.yaml
+cloakspec test examples/directory-sync
+```
+
+The first command reports **2/2**. The project test repeats that check, then catches the unexpected delete permission and exits 1. Use just the second command for a local project. In a workflow using the packaged Action, run the first command as a separate blocking step if you require coverage. Install the CLI for that step. The Action uses a temporary executable and accepts no rules file.
 
 ## Use the GitHub Action
 
-Use `123jsen/cloakspec@action-v1` on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action reads files already in the workspace. It downloads the matching v0.9.0-rc.4 binary from GitHub Releases into a temporary directory, runs an offline fixture review and removes the executable. It needs no token, Rust, Docker or running Keycloak. It trusts the published release assets. For a reviewed source build, use the [consumer workflow](../examples/ci/consumer.yml).
+Use `123jsen/cloakspec@action-v1` on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action reads files already in the workspace. It downloads the matching v0.9.0-rc.4 binary from GitHub Releases into a temporary directory, runs an offline fixture review and removes the executable. It needs no token, Rust, Docker or running Keycloak. It trusts the published release assets.
 
-To try it, run `cloakspec init policy` and copy `policy/intended.json` to `candidate.json` in a practice repository. Commit the example files and save this workflow as `.github/workflows/permissions.yml` on the trusted default branch. Run it with **Run workflow** on that branch.
+Copy the [directory sync files](https://123jsen.github.io/cloakspec/directory-sync.zip) into `examples/directory-sync` in a practice repository. Save the following as `.github/workflows/permissions.yml` on the trusted default branch. Choose **Run workflow** on that branch.
 
 ```yaml
 name: Review permissions
@@ -25,13 +41,19 @@ jobs:
       - uses: 123jsen/cloakspec@action-v1
         id: review
         with:
-          suite: policy/suite.yaml
-          baseline: policy/baseline.json
-          candidate: candidate.json
-          intent: policy/intent.yaml
+          suite: examples/directory-sync/suite.yaml
+          baseline: examples/directory-sync/baseline.json
+          candidate: examples/directory-sync/candidate.json
 ```
 
-The first run passes. Repeat with `policy/mixed.json` as the candidate to see the unplanned grant. Omit `intent` when you expect no changes. The other three inputs are required. Give each input a workspace-relative path to a nonempty regular file up to 1 MiB. Absolute paths, parent traversal and symlinks are rejected.
+The first run fails with the same unexpected grant as the quickstart. The job summary includes these lines.
+
+```text
+    FAIL Directory sync [sync / fixture / access]
+      permission directory-api · users / delete · deny → allow (expected deny → deny)
+```
+
+Repair the synthetic candidate as in the quickstart and rerun. To check an approved change to token claims, add `intent: policy/intent.yaml` alongside the other three inputs and use the matching [claims project](#rehearse-the-decision-locally). Omit `intent` when you expect no changes. Give each input a workspace-relative path to a nonempty regular file up to 1 MiB. Absolute paths, parent traversal and symlinks are rejected.
 
 | Step output `result` | `exit-code` | Job behavior |
 |---|---|---|
@@ -44,6 +66,8 @@ For example, read `${{ steps.review.outputs.result }}` in a later step with `if:
 For untrusted pull requests, pin the Action to a reviewed commit. Fetch the suite, baseline and approvals from the trusted base revision and only the candidate data from the proposed revision. Use the [consumer workflow](../examples/ci/consumer.yml) as a reference for retrieving these files without executing the proposal. Never check out a pull request head in a privileged workflow.
 
 ## Rehearse the decision locally
+
+For this separate token claims example, use the installed CLI in an empty directory. The service should gain an audience. The second candidate also gains an unplanned realm role.
 
 ```sh
 cloakspec init policy
@@ -61,7 +85,7 @@ The first review passes. The second review exits 1. Remove the unplanned `realm_
 cloakspec review policy/suite.yaml --before policy/baseline.json --after candidate.json --intent policy/intent.yaml --json --json-errors
 ```
 
-Branch on the exit status first. On **0** or **1**, parse the versioned report. `failed` counts affected cases once each. A case can have empty `failures` and `changed_paths` but still fail. Check `baseline_failures`, the permission results and `review.unexpected` (extra changes) or `review.missing` (approved changes that did not happen). `review.matched` lists approvals that actually occurred.
+Branch on the exit status first. On **0** or **1**, parse the versioned report. `failed` counts affected cases once each. A case can have empty `failures` and `changed_paths` but still fail. Check the permission results and `review.unexpected` (extra changes) or `review.missing` (approved changes that did not happen). `review.matched` lists approvals that actually occurred. Earlier claim failures in `baseline_failures` are diagnostic. For example, an approved repair of a missing audience can pass while the report still describes the old failure. Use the exit status for the verdict.
 
 Unexpected grants show the kind, direction and count. Keep values out of shared logs. For the invented example, compare `policy/intended.json` to `candidate.json` privately. To permanently forbid a specific grant, add a rule such as `{path: /realm_access/roles, check: {op: excludes, value: [admin]}}` to the case's `expect` list.
 
@@ -86,6 +110,8 @@ The first review passes and the extra role still exits 1. A consumed approval le
 
 ## Use the GitHub workflow
 
+Use the token claims project above. The source-build workflow needs a POSIX shell and `awk`.
+
 1. In a reviewed CloakSpec checkout, run `git rev-parse HEAD`. Choose a commit available in the public CloakSpec repository.
 2. In the **consuming repository**, add a GitHub Actions repository variable named `CLOAKSPEC_REV` containing that 40-character commit ID. The job refuses a branch name or an empty value.
 3. Commit the three approved files under `policy/`. Copy the [workflow template](../examples/ci/consumer.yml) to `.github/workflows/cloakspec.yml` on the trusted default branch.
@@ -97,7 +123,7 @@ This template uses `pull_request_target` only for a trusted workflow reading dat
 
 ## Live checks
 
-A proposed fixture cannot prove that an issuer will emit it. For stronger evidence, render reviewed secret-free synthetic inputs in your own trusted pipeline, then run on an isolated disposable Linux runner.
+A proposed fixture cannot prove that an issuer will emit it. Prepare a matching suite, approvals and two reviewed synthetic imports for the same realm. Both JSON files must be Keycloak configurations. Preload the selected image on an isolated Linux runner. The example assumes a service suite that covers both imports.
 
 ```sh
 cloakspec realm doctor approved.json --suite policy/suite.yaml --docker

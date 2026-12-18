@@ -7,7 +7,7 @@ keywords = ["keycloak", "oidc", "testing", "cli", "regression"]
 categories = ["command-line-utilities", "development-tools::testing"]
 edition = "2024"
 publish = false
-description = "Test Keycloak permissions, token claims and application access before merging changes."
+description = "Regression tests for Keycloak permissions and token claims"
 readme = "README.md"
 include = [
     "/src/**/*.rs",
@@ -26,6 +26,8 @@ include = [
     "/CHANGELOG.md",
     "/SECURITY.md",
     "/CONTRIBUTING.md",
+    "/docs/assets/*",
+    "/examples/directory-sync/*",
     "/docs/quickstart.md",
     "/docs/use-cases.md",
     "/docs/terraform.md",

@@ -1,0 +1,19 @@
+{
+  "Directory sync": {
+    "claims": {},
+    "permissions": [
+      {
+        "resource_server": "directory-api",
+        "resource": "users",
+        "scope": "read",
+        "decision": "allow"
+      },
+      {
+        "resource_server": "directory-api",
+        "resource": "users",
+        "scope": "delete",
+        "decision": "deny"
+      }
+    ]
+  }
+}

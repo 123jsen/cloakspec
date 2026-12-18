@@ -108,7 +108,9 @@ class Checks(unittest.TestCase):
             self.assertEqual(workflow["permissions"], {"contents": "read"})
             self.assertNotIn("pull_request_target", workflow["on"])
             for job_name, job in workflow["jobs"].items():
-                if "permissions" in job:
+                if (name, job_name) == ("pages", "deploy"):
+                    self.assertEqual(job["permissions"], {"pages": "write", "id-token": "write"})
+                elif "permissions" in job:
                     self.assertEqual(job["permissions"], {"contents": "write"})
                     writers.append((name, job_name))
                 for step in job.get("steps", []):
@@ -136,6 +138,23 @@ class Checks(unittest.TestCase):
             self.assertRegex(action, r"^actions/[a-z-]+@[0-9a-f]{40}$")
         if action.startswith("actions/checkout@"):
             self.assertEqual(step["with"]["persist-credentials"], "false")
+
+    def test_pages_only_deploys_a_main_branch_artifact(self):
+        pages = WORKFLOWS["pages"]
+        self.assertEqual(set(pages["on"]), {"push", "workflow_dispatch"})
+        self.assertEqual(pages["on"]["push"]["branches"], ["main"])
+        self.assertEqual(set(pages["jobs"]), {"build", "deploy"})
+        build, deploy = (pages["jobs"][key] for key in ["build", "deploy"])
+        for job in [build, deploy]:
+            self.assertIn("github.repository == '123jsen/cloakspec'", job["if"])
+            self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+        self.assertEqual(deploy["needs"], "build")
+        self.assertEqual(deploy["environment"]["name"], "github-pages")
+        self.assertEqual(len(deploy["steps"]), 1)
+        self.assertTrue(deploy["steps"][0]["uses"].startswith("actions/deploy-pages@"))
+        self.assertTrue(build["steps"][-1]["uses"].startswith("actions/upload-pages-artifact@"))
+        self.assertEqual(build["steps"][-1]["with"]["path"], "_site")
+        self.assertIn("scripts.docs.site _site --base-url https://123jsen.github.io/cloakspec/", str(build))
 
     def test_badges(self):
         readme = (ROOT / "README.md").read_text()

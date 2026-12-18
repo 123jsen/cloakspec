@@ -1,14 +1,36 @@
-# CloakSpec
+# ![](docs/assets/cloakspec.svg) CloakSpec
+
+**Regression tests for Keycloak permissions and token claims.** Write a spec in YAML for what each user or service account should be able to do. CloakSpec checks the selected identities before and after a realm change and reports unexpected grants, lost access and changes to token claims.
+
+[Install](#install) · [Try the example](docs/quickstart.md) · [Watch the terminal replay](https://123jsen.github.io/cloakspec/examples/terminal.html) · [Documentation](https://123jsen.github.io/cloakspec/) · [GitHub Actions](docs/ci.md)
+
+The directory sync service may read users. It must never delete them. These two checks belong to one [test case](examples/directory-sync/suite.yaml).
+
+```yaml
+permissions:
+  - {resource_server: directory-api, resource: users, scope: read, expect: allow}
+  - {resource_server: directory-api, resource: users, scope: delete, expect: deny}
+```
+
+Extract the [example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip) and run this command in the directory containing `suite.yaml`.
+
+```sh
+cloakspec review suite.yaml --before baseline.json --after candidate.json
+```
+
+The report shows which decision changed.
+
+```text
+FAIL   Directory sync  [client=sync, fixture, token=access]
+       permission directory-api · users / read · allow → allow
+       permission directory-api · users / delete · deny → allow (expected deny → deny)
+```
+
+The example compares decisions recorded in two local JSON files. To ask Keycloak to evaluate the policies, [review two realm imports](#review-a-keycloak-realm-change). To check how an API enforces a decision, [test the application](docs/workflows.md#test-the-actual-login-and-application).
 
 [![CLI checks](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml)
 [![Keycloak compatibility](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml)
 [![Dependency security](https://github.com/123jsen/cloakspec/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/security.yml)
-
-CloakSpec is a command-line tool for **regression testing Keycloak permissions and token claims**. Compare two realm configurations to see which users and service accounts gain or lose access before you deploy a change.
-
-Define the expected permissions in YAML. For each identity, CloakSpec asks Keycloak to evaluate the requested scopes on each resource and compares the decisions with your expectations. Run the tests locally or in CI.
-
-[Quickstart](docs/quickstart.md) · [Use cases](docs/use-cases.md) · [CLI reference](docs/cli.md) · [CI guide](docs/ci.md)
 
 ## What CloakSpec checks
 
@@ -42,20 +64,19 @@ The installer refuses to replace an existing executable. Linux builds use Debian
 
 ## Try the offline example
 
-In an empty directory, run two commands. No server, credentials or source checkout are required.
+[Download the directory sync example](https://123jsen.github.io/cloakspec/directory-sync.zip), extract it and open the directory containing `suite.yaml`. In a checkout, use `examples/directory-sync`. The example works with v0.9.0-rc.4. It needs no server or credentials.
 
 ```sh
-cloakspec init --example permissions
 cloakspec test
 ```
 
-**Expect two failures and exit code 1.** The sample grants two permissions that the suite denies. [Repair both grants](docs/quickstart.md) and run `cloakspec test` again to see all three cases pass.
+**Expect exit 1.** Both required checks are present. The proposed decision wrongly allows deletion. [Repair the example](docs/quickstart.md) and try removing the denial check to see how coverage works.
 
-For a token example, [download the terminal replay](https://github.com/123jsen/cloakspec/raw/refs/heads/main/examples/terminal.html) and open it in a browser. Step through a missing audience and its repair offline.
+With only the executable, run `cloakspec init --example permissions` in an empty directory, then `cloakspec test`. This separate [three-identity tutorial](docs/quickstart.md#run-the-offline-example) starts with two unexpected grants.
 
 ## Review a Keycloak realm change
 
-Use `cloakspec review --realms` to run the same suite against two disposable Keycloak instances. The suite defines the expected decisions. A separate rules file lists the identities, resources and scopes the suite must cover.
+Use `cloakspec review --realms` for two trusted JSON imports of the same named realm. CloakSpec runs each revision in a separate disposable Keycloak container, one at a time. The suite defines the expected decisions. A separate rules file lists the identities, resources and scopes the suite must cover.
 
 [Set up an isolated Linux Docker daemon and preload Keycloak](docs/permissions.md#evaluate-the-same-policy-in-keycloak). Then run this comparison from the extracted archive or the repository root with the supplied synthetic realms.
 
@@ -71,15 +92,14 @@ To verify that an application enforces the policy decisions, [send requests to a
 
 ## Use CloakSpec in CI
 
-If you already have trusted fixtures in your workspace, the [GitHub Action](docs/ci.md#use-the-github-action) downloads the Linux binary, compares the files and writes a job summary.
+The [GitHub Action](docs/ci.md#use-the-github-action) downloads the Linux binary and checks fixtures already in your workspace. It reports the same changes as an offline review. [Check permission coverage separately](docs/ci.md#check-permission-coverage-in-ci) to catch deleted tests.
 
 ```yaml
 - uses: 123jsen/cloakspec@action-v1
   with:
-    suite: policy/suite.yaml
-    baseline: policy/baseline.json
-    candidate: candidate.json
-    intent: policy/intent.yaml
+    suite: examples/directory-sync/suite.yaml
+    baseline: examples/directory-sync/baseline.json
+    candidate: examples/directory-sync/candidate.json
 ```
 
 Keep the suite, baseline and optional intent on a trusted revision. A proposed change must never supply its own approvals.
@@ -104,6 +124,8 @@ brew trust --formula 123jsen/tap/cloakspec
 brew install 123jsen/tap/cloakspec
 cloakspec --version
 ```
+
+The formula installs the tagged examples under `$(brew --prefix 123jsen/tap/cloakspec)/share/cloakspec/examples`. Use the download above for the directory sync example.
 
 Review the [formula](https://github.com/123jsen/cloakspec/blob/main/Formula/cloakspec.rb) before trusting it. If your Homebrew version predates `brew trust`, omit that line.
 

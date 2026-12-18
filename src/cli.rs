@@ -13,7 +13,7 @@ Usage: cloakspec <COMMAND> [OPTIONS]
 Everyday checks
   init       Create a local project. Try --example permissions
   test       Check a project or test a suite against one source
-  review     Compare two inputs and check approved changes
+  review     Check access changes against a baseline and approved changes
   coverage   Find missing permissions (--rules) or service cases (--realm)
 
 Prepare tests
@@ -28,9 +28,9 @@ Specialized checks
 Try a policy regression offline in an empty directory
   cloakspec init --example permissions
   cloakspec test
-  Expect exit 1. Viewer and Background worker can both refund an invoice.
+  Expect exit 1. Two checks found unexpected grants in the supplied fixtures.
 
-Have a synthetic realm instead?
+Prepare a trusted synthetic realm
   cloakspec realm doctor realm.json
   cloakspec suite draft realm.json --guided
 
@@ -73,7 +73,7 @@ pub enum SuiteTask {
     Validate {
         /// YAML suite of reviewed identities and assertions.
         suite: PathBuf,
-        /// Also check an exact change list against these case names.
+        /// Also check an approved change list against these case names.
         #[arg(long)]
         intent: Option<PathBuf>,
     },
@@ -131,7 +131,7 @@ pub enum Command {
     },
     /// Check service coverage with --realm or required permissions with --rules.
     Coverage {
-        /// Authored YAML suite to audit. No policies or tokens are evaluated.
+        /// YAML suite to check. No policies or tokens are evaluated.
         suite: PathBuf,
         /// Synthetic test export defining the service and scope inventory.
         #[arg(long, required_unless_present = "rules", conflicts_with = "rules")]
@@ -199,7 +199,7 @@ fn options(name: &str) -> (Formats, &'static str) {
         ),
         "coverage" => (
             Formats::Json,
-            "On the offline permission example\n  cloakspec coverage cloakspec-example/suite.yaml --rules cloakspec-example/rules.yaml\n\nExit 1 means a required check is absent or incorrect. Use --json for details. For service accounts choose --realm instead of --rules. Preview POSTs with cloakspec exercise --app-only --dry-run --rules MATRIX --requests OPERATIONS.",
+            "On the offline permission example\n  cloakspec coverage cloakspec-example/suite.yaml --rules cloakspec-example/rules.yaml\n\nExit 1 means a required check is absent or incorrect. Use --json for details. Use --realm for service client and scope coverage. Preview POSTs with cloakspec exercise --app-only --dry-run --rules MATRIX --requests OPERATIONS.",
         ),
         "matrix" => (
             Formats::Json,
@@ -216,7 +216,7 @@ fn options(name: &str) -> (Formats, &'static str) {
         ),
         "review" => (
             Formats::Reports,
-            "Run from the offline permission example\n  cloakspec review suite.yaml --before baseline.json --after candidate.json\n\nReport options\n  --json    Print the versioned report. Add --json-errors for incomplete reviews.\n  --junit   Print JUnit XML instead.\n  --jobs    Use 1..8 live workers (default 1).\n\nWithout --intent every membership change requires review. Use --realms only with trusted synthetic imports. Add --rules MATRIX for explicit scope binding coverage and impact (text or JSON). For application-owned routes, use exercise --app-only --dry-run.",
+            "Compare two local fixtures inside an offline project\n  cloakspec review suite.yaml --before baseline.json --after candidate.json\n\nEvaluate two trusted realm imports on an isolated Linux Docker host\n  cloakspec review suite.yaml --realms --before old-realm.json --after new-realm.json\n  Preload the images listed by cloakspec realm versions for the versions you select.\n\nReport options\n  --json    Print the versioned report. Add --json-errors for incomplete reviews.\n  --junit   Print JUnit XML instead.\n  --jobs    Use 1..8 live workers (default 1).\n\nUse --intent to check approved changes to roles, audiences or groups.\nWith --realms, add --rules MATRIX for scope binding coverage (text or JSON).\nFor offline permission coverage run cloakspec coverage SUITE --rules MATRIX.",
         ),
         "exercise" => (
             Formats::Reports,

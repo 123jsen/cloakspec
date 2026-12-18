@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Test a directory service account](docs/quickstart.md) with the same permission checks in the CLI, replay and GitHub Action. Read the [online guides](https://123jsen.github.io/cloakspec/).
+- The development CLI now suggests the matching one-file or two-file command for a misplaced realm import or fixture.
+
+## Distribution and GitHub Action v1
+
 - Start with a [binary download or Homebrew](README.md#install). Try the offline example without a checkout.
 - Run a fixture review with the [GitHub Action](docs/ci.md#use-the-github-action) and read its job summary.
 - Run contributor checks through one [test command](CONTRIBUTING.md#check-a-change). Python tests now live under `testing/`.
@@ -11,11 +16,11 @@
 
 ## 0.9.0-rc.4
 
-This first public source snapshot is a release candidate. [Install from the repository](README.md#install-from-source). The version identifies the code in the checkout.
+The [release candidate](https://github.com/123jsen/cloakspec/releases/tag/v0.9.0-rc.4) includes four macOS and Linux archives. The guides in those archives describe the CLI at that tag. The website also covers the current examples and distribution options.
 
 ### Write and run permission tests
 
-- Start with the [invoice example](docs/quickstart.md). Compare the suite against independent rules, repair two unexpected grants and add another user without losing your claim checks.
+- Start with the [invoice example](docs/quickstart.md#run-the-offline-example). Compare the suite against independent rules, repair two unexpected grants and add another user without losing your claim checks.
 - Draft a suite from a synthetic realm. Test access tokens, ID tokens and UserInfo with default and optional scopes.
 - Compare approved and proposed realms in disposable Keycloak instances. Review additional roles, audiences, groups and scope permissions. Use a [Terraform plan](docs/terraform.md) to locate related configuration changes.
 

@@ -31,7 +31,9 @@ python3 -m pip install -r scripts/requirements.txt
 ./scripts/check.sh
 ```
 
-This runs the offline test groups, builds the documentation, tests a fresh source package and installs the native archive in an isolated directory. Dependency downloads need network access. The default run uses no Docker daemon or live issuer. On Linux it also tests the GitHub Action with a local archive. Use a narrower command to repeat a failed group.
+For prose changes, use `./scripts/check.sh --docs`. If an example or terminal recording changed, also run `./scripts/check.sh --cli`.
+
+The full command runs the offline test groups, builds the documentation, tests a fresh source package and installs the native archive in an isolated directory. Dependency downloads need network access. The default run uses no Docker daemon or live issuer. On Linux it also tests the GitHub Action with a local archive. Use a narrower command to repeat a failed group.
 
 | Command | Coverage |
 |---|---|
@@ -76,19 +78,22 @@ Run the [live checks](docs/compatibility.md#repeat-a-live-check) only with revie
 - [Dependency security](https://github.com/123jsen/cloakspec/actions/workflows/security.yml) checks relevant pull requests and pushes to `main`, then repeats weekly. To reproduce, install `cargo-audit` 0.23.0 and `pip-audit` 2.10.1. Run `cargo audit --deny warnings` and `pip-audit --strict -r scripts/requirements.txt`. Dependabot checks Cargo, Python and GitHub Actions weekly.
 - [Keycloak compatibility](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml) runs after relevant changes reach `main`, weekly and on request. A passing pull request alone gives no evidence about a live issuer. Open the job for the affected Keycloak version, client profiles, policy review or application.
 
+- [Homebrew installation](https://github.com/123jsen/cloakspec/actions/workflows/homebrew.yml) checks installation, a failing and repaired example, and removal on Apple silicon when the formula changes.
+- [Documentation](https://github.com/123jsen/cloakspec/actions/workflows/pages.yml) builds and checks the site on `main`. Only the deployment job can publish the artifact to [GitHub Pages](https://123jsen.github.io/cloakspec/).
+
 ## Rehearse a release
 
 From [Native builds and release draft](https://github.com/123jsen/cloakspec/actions/workflows/release.yml), choose **Run workflow** on `main`. This builds and installs all four native archives, then verifies their names, contents and executable architectures together. A manual run skips the release gates and creates no tag or draft. Download the individual archives from that run within seven days.
 
-For a release, the maintainer pushes a tag matching `v` followed by the exact version in `Cargo.toml`. Its commit must be on the history of `main`. The tag triggers fresh CLI, dependency, live and native checks. If all pass and the tag still points to the same commit, the workflow creates a GitHub draft with the four archives. Versions such as `0.9.0-rc.4` produce a prerelease draft. Review the notes, version and downloads before publishing manually. Cargo registry publishing stays disabled.
+For a release, the maintainer pushes a tag matching `v` followed by the version in `Cargo.toml`. Its commit must be on the history of `main`. The tag triggers fresh CLI, dependency, live and native checks. If all pass and the tag still points to the same commit, the workflow creates a GitHub draft with the four archives. Versions such as `0.9.0-rc.4` produce a prerelease draft. Review the notes, version and downloads before publishing manually. Cargo registry publishing stays disabled.
 
-After publishing, update the four README links, Homebrew formula and Action download version together. The formula should select the release tag and its exact Git revision. In a clean Homebrew environment follow the README, then run `brew test 123jsen/tap/cloakspec`. The `action-v1` tag names the composite Action separately from CLI version tags. Review its compatibility before updating it.
+After publishing, update the four README links, Homebrew formula and Action download version together. The formula should select the release tag and its Git revision. In a clean Homebrew environment follow the README, then run `brew test 123jsen/tap/cloakspec`. The `action-v1` tag names the composite Action separately from CLI version tags. Review its compatibility before updating it.
 
 ## Preview the documentation
 
 From a source checkout with Python 3.12 or later and `markdown-it-py` 3 or 4 installed, run `python3 -m scripts.docs.site preview` and open `preview/index.html`. Use a new destination. The build checks links, fragments and metadata. It defaults to local pages marked `noindex`. Search and code copying work offline.
 
-With Playwright and Google Chrome installed, run `python3 -m scripts.docs.site_check preview` to check mobile and desktop widths in a temporary offline profile. For release preparation the optional `--base-url` accepts a final HTTPS documentation root ending in a slash. It generates canonical links and a sitemap. Neither command publishes anything.
+With Playwright and Google Chrome installed, run `python3 -m scripts.docs.site_check preview` to check mobile and desktop widths in a temporary offline profile. The optional `--base-url https://123jsen.github.io/cloakspec/` enables canonical links, social previews and the sitemap. Both builds check the directory sync download against its source files. Only the [Pages workflow](https://github.com/123jsen/cloakspec/actions/workflows/pages.yml) publishes the generated site.
 
 ## Review criteria
 

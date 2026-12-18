@@ -6,6 +6,7 @@ import re
 import shlex
 import subprocess
 import sys
+import textwrap
 from tempfile import TemporaryDirectory
 
 
@@ -67,6 +68,16 @@ def journey(binary, work):
     value["Service"]["aud"].append("dashboard")
     candidate.write_text(json.dumps(value))
     run("test")
+    # A repair may pass while a prior claim failure is still visible to reviewers.
+    before = json.loads((service / "baseline.json").read_text())
+    before["Service"]["aud"] = ["account"]
+    (service / "previous.json").write_text(json.dumps(before))
+    (service / "repair.yaml").write_text(
+        "changes:\n  - {case: Service, action: add, kind: audience, value: dashboard}\n")
+    repair = json.loads(run("review", "suite.yaml", "--before", "previous.json",
+                            "--after", "baseline.json", "--intent", "repair.yaml", "--json", cwd=service))
+    assert repair["failed"] == 0 and repair["cases"][0]["baseline_failures"]
+    assert repair["cases"][0]["review"]["matched"][0]["value"] == "dashboard"
     # A new role outside the watched paths must fail the default, strict review.
     value["Service"]["realm_access"] = {"roles": ["PRIVATE-MARKER"]}
     candidate.write_text(json.dumps(value))
@@ -187,21 +198,47 @@ def check_replay(binary, work):
     assert len(frames) == 4
 
     def capture(command, expected):
-        result = subprocess.run(["cloakspec", command], executable=binary, cwd=work,
+        result = subprocess.run(["cloakspec", *command], executable=binary, cwd=work,
                                 env={"PATH": str(work), "HOME": str(work), "TOKIO_WORKER_THREADS": "2"},
                                 capture_output=True, timeout=15, text=True)
         assert result.returncode == expected and not result.stderr, result.stderr
         return result.stdout.rstrip()
 
-    assert capture("init", 0) == frames[0]
-    assert capture("test", 1) == frames[1]
-    path = work / "cloakspec-example/candidate.json"
+    for file in (ROOT / "examples/directory-sync").iterdir():
+        (work / file.name).write_bytes(file.read_bytes())
+    readme = (ROOT / "README.md").read_text()
+    guide = (ROOT / "docs/quickstart.md").read_text()
+    ci = (ROOT / "docs/ci.md").read_text()
+    def block(text, lang):
+        return text.split("```" + lang + "\n", 1)[1].split("```", 1)[0].rstrip()
+
+    assert block(guide, "yaml") == (work / "suite.yaml").read_text().rstrip()
+    assert block(readme, "yaml") == textwrap.dedent(
+        (work / "suite.yaml").read_text().split("CLOAKSPEC_SYNC\n", 1)[1]).rstrip()
+    commands = re.findall(r"<code>\$ cloakspec (.*?)</code>", page)
+    assert len(commands) == 3
+    baseline, review, project = map(shlex.split, commands)
+    assert capture(baseline, 0) == frames[0]
+    assert capture(review, 1) == frames[1]
+    assert shlex.split(block(readme, "sh")) == ["cloakspec", *review]
+    assert block(readme, "text") in frames[1]
+    assert block(ci, "text") in capture([*review, "--markdown"], 1)
+    assert capture(project, 1) == block(guide, "text")
+    path = work / "candidate.json"
     data = json.loads(path.read_text())
-    assert data["Service"]["aud"] == ["account"]
-    data["Service"]["aud"].append("dashboard")
+    row = data["Directory sync"]["permissions"][1]
+    assert row["scope"] == "delete" and row["decision"] == "allow"
+    row["decision"] = "deny"
     path.write_text(json.dumps(data))
-    assert capture("test", 0) == frames[3]
-    print("PASS offline replay matches the installed CLI before and after repair")
+    assert capture(project, 0) == frames[3]
+    suite = work / "suite.yaml"
+    original = suite.read_text()
+    suite.write_text("".join(original.splitlines(keepends=True)[:-1]))
+    gap = capture(project, 1)
+    assert "1/2" in gap and "missing" in gap and "Review skipped" in gap
+    suite.write_text(original)
+    assert capture(project, 0) == frames[3]
+    print("PASS directory sync, README, CI summary, terminal replay, deletion and repair")
 
 
 if __name__ == "__main__":

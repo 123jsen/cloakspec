@@ -1,12 +1,58 @@
 # Test Keycloak permissions before merging
 
-A manager, a viewer and a background worker can all read invoices. Only the manager may issue refunds. You will catch two unexpected grants, repair the example and check what happens when someone deletes a test.
+An access spec states what a user or service account may do. The suite is the YAML file that holds these test cases. The directory sync service may read users. It must never delete them.
 
-For a token example, open the [offline terminal replay](../examples/terminal.html) from the checkout or the offline guides and step through the repair.
+## Test a service account offline
+
+[Install CloakSpec](../README.md#install). [Download the four example files](https://123jsen.github.io/cloakspec/directory-sync.zip) and extract them. Open the directory containing `suite.yaml`, or use `examples/directory-sync` in the current checkout. The v0.9.0-rc.4 executable works with these files even though its archive predates the example.
+
+Here is the [suite](../examples/directory-sync/suite.yaml). Permission suites declare an evaluator for Keycloak. Offline tests use the supplied decisions, so leave both environment variables unset.
+
+```yaml
+realm: lab
+evaluator: {client: cloakspec-evaluator, secret_env: CLOAKSPEC_EVALUATOR, temporary: true}
+cases:
+  - name: Directory sync
+    client: sync
+    secret_env: CLOAKSPEC_SYNC
+    permissions:
+      - {resource_server: directory-api, resource: users, scope: read, expect: allow}
+      - {resource_server: directory-api, resource: users, scope: delete, expect: deny}
+```
+
+```sh
+cloakspec test
+```
+
+Expect **exit 1**. The first line measures test coverage. The next lines show whether the service got the permissions it should have.
+
+```text
+2/2 required permission checks match the matrix. No policies executed.
+Offline fixtures only. No Keycloak or application requests.
+FAIL   Directory sync
+       directory-api · users / delete · expected deny · observed allow
+One case failed. Compare candidate.json with baseline.json and the assertions in suite.yaml.
+```
+
+## See which decision changed
+
+```sh
+cloakspec review suite.yaml --before baseline.json --after candidate.json
+```
+
+Reading stays allowed. Deletion changes from `deny` to `allow`. The [baseline](../examples/directory-sync/baseline.json) and [candidate](../examples/directory-sync/candidate.json) are fixtures, meaning JSON files that contain observations. No Keycloak server was contacted.
+
+In `candidate.json`, find the `delete` scope and change its `decision` to `deny`. Leave `read` allowed. Repeat `cloakspec test` for exit 0. Edit a fixture only for this exercise. In a real review, fix the policy and collect fresh decisions.
+
+## Catch a deleted test
+
+Remove the last line of `suite.yaml` and leave [rules.yaml](../examples/directory-sync/rules.yaml) unchanged. Run `cloakspec test` again. The report shows **1/2** and names the missing denial. Restore the line and repeat for exit 0.
+
+A project test checks the suite against the independent rules before it compares the fixtures. A direct fixture review skips that coverage step. [Run both checks in CI](ci.md#check-permission-coverage-in-ci) or [evaluate trusted imports in Keycloak](permissions.md#evaluate-the-same-policy-in-keycloak).
 
 ## Run the offline example
 
-[Install CloakSpec](../README.md#install) and switch to an empty directory. The following checks work offline.
+For a second exercise, use the built-in permission project. A manager, a viewer and a background worker can read invoices. Only the manager may issue refunds. Start in a new, empty directory outside the directory sync project.
 
 ```sh
 cloakspec init --example permissions

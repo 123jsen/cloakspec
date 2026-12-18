@@ -2,15 +2,32 @@
 
 A passing suite can miss a permission when someone deletes a denial check. Keep a separate table of the users, service accounts and actions you expect to cover. Run `cloakspec coverage` before comparing decisions.
 
-With only the CLI, start with the [four-file project](quickstart.md). The rest of this guide uses the files under `examples/` in the repository. For a plan-based review see [Terraform and Keycloak](terraform.md).
+With only the CLI, start with the [built-in tutorial](quickstart.md#run-the-offline-example). The rest of this guide uses the files under `examples/` in the repository. For a plan-based review see [Terraform and Keycloak](terraform.md).
 
-## Find a missing decision offline
+## Choose a workflow
 
-Run these commands from the repository root with `cloakspec` on PATH.
+| Task | Start here |
+|---|---|
+| Define the required decisions | [Check coverage](#find-a-missing-decision-offline) or [reuse rules across tenants](#reuse-the-rule-across-tenants) |
+| Compare recorded access | [Capture and compare decisions](#discover-and-compare-decisions) |
+| Explain an access change | [Review scope permissions](#review-keycloak-scope-permission-changes) or [connect Terraform](terraform.md) |
+| Test a Keycloak deployment | [Load a provider](#test-request-context-and-a-provider) or [rehearse a database upgrade](#test-an-upgrade-on-one-database) |
+| Check an application | [Sign in](#test-the-actual-login-and-application), [test a denied POST](#test-a-denied-post-for-side-effects) or [check application-owned permissions](#test-an-api-that-owns-its-own-permissions) |
+
+## Set up the examples
+
+Start in the repository root with `cloakspec` on PATH. These variables refer to the supplied permission examples and a fresh directory for files you generate.
 
 ```sh
 p=examples/permissions
 work=$(mktemp -d)
+```
+
+For live examples [prepare an isolated Linux Docker daemon](permissions.md#evaluate-the-same-policy-in-keycloak). Use only reviewed synthetic imports. A static check or HTTP preview needs no Docker.
+
+## Find a missing decision offline
+
+```sh
 cloakspec coverage "$p/suite.yaml" --rules "$p/rules.yaml"
 cloakspec suite matrix "$p/rules.yaml" > "$work/generated.yaml"
 cloakspec review "$work/generated.yaml" --before "$p/baseline.json" --after "$p/candidate.json"
@@ -82,6 +99,8 @@ Coverage counts each required combination of caller, identity, server, resource 
 
 ## Get editor completion
 
+[Create the scratch directory](#set-up-the-examples) first.
+
 ```sh
 cloakspec suite schema suite > "$work/cloakspec-suite.json"
 cloakspec suite schema matrix > "$work/cloakspec-matrix.json"
@@ -92,11 +111,11 @@ For YAML Language Server, add `# yaml-language-server: $schema=./cloakspec-suite
 
 ## Discover and compare decisions
 
-For live commands use the [isolated Docker setup](permissions.md#evaluate-the-same-policy-in-keycloak) and trusted synthetic imports. Pre-pull each image on the selected daemon. A snapshot includes public names, users and decisions. Keep it private. Write to a new path and review it independently.
+Use the [example setup](#set-up-the-examples) and the original suite. For live commands use the [isolated Docker setup](permissions.md#evaluate-the-same-policy-in-keycloak) and trusted synthetic imports. Pre-pull each image on the selected daemon. A snapshot includes public names, users and decisions. Keep it private. Write to a new path and review it independently.
 
 ```sh
-cloakspec snapshot "$work/short.yaml" --inventory ledger --realm "$p/approved.json" > "$work/observed.json"
-cloakspec snapshot "$work/short.yaml" --inventory ledger --realm "$p/regression.json" \
+cloakspec snapshot "$p/suite.yaml" --inventory ledger --realm "$p/approved.json" > "$work/observed.json"
+cloakspec snapshot "$p/suite.yaml" --inventory ledger --realm "$p/regression.json" \
   --baseline "$work/observed.json" --jobs 4
 ```
 
@@ -107,6 +126,8 @@ The second command exits 1 for two new grants. `--inventory` checks every explic
 `--jobs 1` is the default. Live checks support 1–8 concurrent workers per issuer. Workers reuse metadata within a chunk and collect independent decisions. Output order follows the suite. A failed request aborts the report. Large imports may hit the disposable execution timeout. Split large suites or use a dedicated local issuer.
 
 ## Test request context and a provider
+
+[Set up the examples](#set-up-the-examples), including the Docker host.
 
 Add `context: {lab-region: eu}` to a permission case to supply Keycloak evaluation attributes. Use non-sensitive strings. Create a separate case for each context. Fixture entries require the same context. A matching case without the attribute is a useful control. Context affects the authorization simulation only. Snapshots currently require the default context.
 
@@ -126,6 +147,8 @@ Check the inside, outside and missing-region decisions. Repeat `--provider` for 
 
 ## Test an upgrade on one database
 
+Use the [example setup](#set-up-the-examples) for `$p` and the Docker host.
+
 ```sh
 docker --host "$CLOAKSPEC_DOCKER_HOST" pull postgres:16-alpine
 docker --host "$CLOAKSPEC_DOCKER_HOST" pull quay.io/keycloak/keycloak:26.7.0
@@ -140,6 +163,8 @@ If interrupted, let the command finish its cleanup. Treat exit 2 as incomplete a
 When crossing the [Keycloak admin scope change](https://www.keycloak.org/docs/latest/upgrading/index.html), a disposable bootstrap administrator assigns `kc-admin-api` to the injected evaluator after upgrade. It does not edit application clients or relax the audience check. An explicitly supplied evaluator is your test subject and must already meet the target version's requirements. The upgrade exercise checks the suite's selected claims and decisions. A fresh import comparison, production database upgrade, rolling deployment and rollback each answer different questions.
 
 ## Test the actual login and application
+
+[Prepare the test host](#set-up-the-examples) and preload the default Keycloak image.
 
 ```sh
 cloakspec exercise examples/login/suite.yaml --realm examples/login/realm.json
@@ -162,8 +187,10 @@ The [requests file](../examples/login/requests.yaml) pairs case names with liter
 
 ## Connect a Terraform plan
 
+Follow [the Terraform walkthrough](terraform.md#reproduce-a-change) to create the suite, plan and shell variables.
+
 ```sh
-cloakspec review "$work/generated.yaml" --realms --before "$p/approved.json" \
+cloakspec review "$work/suite.yaml" --realms --before "$p/approved.json" \
   --after "$p/regression.json" --terraform-plan "$work/plan.json" --json
 ```
 
