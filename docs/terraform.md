@@ -4,6 +4,8 @@ Render the approved realm and the proposed realm with synthetic data. CloakSpec 
 
 ## Reproduce a change
 
+Use the [recipe download](integrations.md) or a checkout. The example uses a local Terraform configuration with no external provider. If you already use the Keycloak provider, see [native role assignments](#native-keycloak-provider).
+
 Run from the repository root with `cloakspec` and Terraform 1.5 or later on PATH. Use only a dedicated local Docker test daemon, set `CLOAKSPEC_DOCKER_HOST` to its Unix socket and preload the default Keycloak image given by `cloakspec realm versions`. See [local setup](getting-started.md#run-on-a-trusted-linux-test-host). Keep state, plans and imports private.
 
 This example uses Terraform's built-in `terraform_data` resource, which stores an invented realm object locally. It needs no cloud provider or remote state. Run in a fresh scratch directory as shown.

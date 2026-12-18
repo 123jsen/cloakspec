@@ -1,0 +1,121 @@
+{
+  "realm": "lab",
+  "enabled": true,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      {
+        "name": "reader"
+      },
+      {
+        "name": "manager"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "directory-api",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "publicClient": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "authorizationServicesEnabled": true,
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": false,
+        "policyEnforcementMode": "ENFORCING",
+        "decisionStrategy": "UNANIMOUS",
+        "scopes": [
+          {
+            "name": "read"
+          },
+          {
+            "name": "delete"
+          }
+        ],
+        "resources": [
+          {
+            "name": "users",
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "read"
+              },
+              {
+                "name": "delete"
+              }
+            ]
+          }
+        ],
+        "policies": [
+          {
+            "name": "readers",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\":\"reader\",\"required\":false},{\"id\":\"manager\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "managers",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\":\"manager\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "read users",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"users\"]",
+              "scopes": "[\"read\"]",
+              "applyPolicies": "[\"readers\"]"
+            }
+          },
+          {
+            "name": "delete users",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"users\"]",
+              "scopes": "[\"delete\"]",
+              "applyPolicies": "[\"readers\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "clientId": "sync",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "publicClient": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-sync",
+      "enabled": true,
+      "serviceAccountClientId": "sync",
+      "realmRoles": [
+        "reader"
+      ]
+    }
+  ]
+}

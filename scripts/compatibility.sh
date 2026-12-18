@@ -59,6 +59,6 @@ run_group() {
     done
     idle
 }
-run_group profiles workflow_profiles
+run_group profiles workflow_profiles recipes
 run_group review review_live bindings_live
 run_group application login_live enforcement_live

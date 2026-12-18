@@ -58,6 +58,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - name: Check out the published v0.9.0-rc.4 source for rollback
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 2456ae6105c70e0760d33b90369a011c711bbe05
+          path: target/previous-source
+          persist-credentials: false
+      - name: Install the previous CLI in an isolated prefix
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          cargo install --locked --debug --jobs 2 --path target/previous-source --root "$RUNNER_TEMP/previous"
+          echo "CLOAKSPEC_PREVIOUS_BIN=$RUNNER_TEMP/previous/bin/cloakspec" >> "$GITHUB_ENV"
       - name: Verify native toolchain and test archive installation
         env:
           EXPECTED_HOST: ${{ matrix.host }}

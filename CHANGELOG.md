@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Create the four-file offline [directory sync quickstart](docs/quickstart.md) with `cloakspec init --example directory-sync`. Existing audience and permission examples retain their commands.
+- Download [seven integration recipes](docs/integrations.md) or [run the GitHub template](docs/ci.md#run-the-example-on-github).
+- [Rehearse a CLI upgrade and rollback](CONTRIBUTING.md#rehearse-a-release) on Linux and macOS.
 - [Test a directory service account](docs/quickstart.md) with the same permission checks in the CLI, replay and GitHub Action. Read the [online guides](https://123jsen.github.io/cloakspec/).
 - The development CLI now suggests the matching one-file or two-file command for a misplaced realm import or fixture.
 

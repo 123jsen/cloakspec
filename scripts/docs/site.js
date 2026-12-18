@@ -3,7 +3,7 @@ const input = document.querySelector("#query");
 const hits = document.querySelector("#hits");
 // Index the reviewed guide sections once. A CLI flag must appear as a flag.
 // Also accept ordinary words for dashed terms such as "dry run" and "ID token".
-const words = value => value.toLowerCase().match(/[a-z0-9]+/g) || [];
+const words = value => value.toLowerCase().replace(/\bargocd\b/g, "argo cd").match(/[a-z0-9]+/g) || [];
 const flags = value => value.toLowerCase().match(/--[a-z0-9][a-z0-9-]*/g) || [];
 const guides = (window.guides || []).map(([title, href, label, body, examples]) => ({
   title, href, label,

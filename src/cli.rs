@@ -11,7 +11,7 @@ const HELP: &str = r#"CloakSpec · Test Keycloak permissions and token claims
 Usage: cloakspec <COMMAND> [OPTIONS]
 
 Everyday checks
-  init       Create a local project. Try --example permissions
+  init       Create a local project. Try --example directory-sync
   test       Check a project or test a suite against one source
   review     Check access changes against a baseline and approved changes
   coverage   Find missing permissions (--rules) or service cases (--realm)
@@ -26,9 +26,10 @@ Specialized checks
   migrate    Rehearse an upgrade on a new disposable database
 
 Try a policy regression offline in an empty directory
-  cloakspec init --example permissions
+  cloakspec init --example directory-sync
   cloakspec test
-  Expect exit 1. Two checks found unexpected grants in the supplied fixtures.
+  Expect exit 1. Directory sync can delete users in the proposed fixture.
+  For three identities, try cloakspec init --example permissions in a new folder.
 
 Prepare a trusted synthetic realm
   cloakspec realm doctor realm.json
@@ -183,7 +184,7 @@ fn options(name: &str) -> (Formats, &'static str) {
     match name {
         "init" => (
             Formats::Fixed,
-            "Try cloakspec init --example permissions, then cloakspec test. Omit --example for the service audience project.",
+            "Try cloakspec init --example directory-sync, then cloakspec test. Use --example permissions for three identities. Omit --example for the service audience project.",
         ),
         "draft" => (
             Formats::Fixed,

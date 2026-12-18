@@ -2,6 +2,12 @@
 
 An access spec states what a user or service account may do. The suite is the YAML file that holds these test cases. The directory sync service may read users. It must never delete them.
 
+## Choose how to start
+
+- **Browser only.** [Run the GitHub template](ci.md#run-the-example-on-github) with the same two decisions.
+- **Released binary.** Use the four files below. No environment variables, Keycloak server or container runtime are required.
+- **Current source build.** If `cloakspec init --help` lists `directory-sync`, run `cloakspec init --example directory-sync` in an empty directory. Run `cloakspec test` there, then open `cloakspec-example` before editing the files or running `review`.
+
 ## Test a service account offline
 
 [Install CloakSpec](../README.md#install). [Download the four example files](https://123jsen.github.io/cloakspec/directory-sync.zip) and extract them. Open the directory containing `suite.yaml`, or use `examples/directory-sync` in the current checkout. The v0.9.0-rc.4 executable works with these files even though its archive predates the example.
@@ -49,6 +55,10 @@ In `candidate.json`, find the `delete` scope and change its `decision` to `deny`
 Remove the last line of `suite.yaml` and leave [rules.yaml](../examples/directory-sync/rules.yaml) unchanged. Run `cloakspec test` again. The report shows **1/2** and names the missing denial. Restore the line and repeat for exit 0.
 
 A project test checks the suite against the independent rules before it compares the fixtures. A direct fixture review skips that coverage step. [Run both checks in CI](ci.md#check-permission-coverage-in-ci) or [evaluate trusted imports in Keycloak](permissions.md#evaluate-the-same-policy-in-keycloak).
+
+## Repeat against a Keycloak policy
+
+The four-file ZIP contains observations. To test the matching policy, use the [directory sync realm pair](permissions.md#compare-the-directory-sync-policy) in the larger recipe download. The proposed delete scope points to a different policy even though the service still has the reader role.
 
 ## Run the offline example
 

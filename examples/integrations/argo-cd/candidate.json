@@ -1,0 +1,11 @@
+{
+  "user/member/deploy/scope/groups/token/id": {
+    "azp": "deploy",
+    "groups": [
+      "/viewers"
+    ]
+  },
+  "user/member/deploy/token/id": {
+    "azp": "deploy"
+  }
+}

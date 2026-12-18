@@ -1,0 +1,36 @@
+# Reviewed ID token checks for the synthetic argo-cd client.
+# Profile argo-cd. Verify the groups scope, ID-token inclusion and full group path against the RBAC policy.
+cases:
+- client: deploy
+  expect:
+  - check:
+      op: equals
+      value: deploy
+    path: /azp
+  - check:
+      op: absent
+    path: /groups
+  name: user/member/deploy/token/id
+  token: id
+  user: member
+- client: deploy
+  expect:
+  - check:
+      op: equals
+      value: deploy
+    path: /azp
+  - check:
+      op: contains
+      value:
+      - viewers
+    path: /groups
+  name: user/member/deploy/scope/groups/token/id
+  scopes:
+  - groups
+  token: id
+  user: member
+evaluator:
+  client: cloakspec-evaluator
+  secret_env: CLOAKSPEC_EVALUATOR
+  temporary: true
+realm: lab

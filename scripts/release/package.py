@@ -276,6 +276,9 @@ def package(name, version, target, host, stage, build_dir, bookworm):
         subprocess.run([sys.executable, "-m", "testing.e2e.installer_checks", unpacked], check=True)
         check_guide(unpacked, work)
         check_tool(tool, version, unpacked, work)
+        if previous := os.environ.get("CLOAKSPEC_PREVIOUS_BIN"):
+            subprocess.run([sys.executable, "-m", "testing.e2e.upgrade", "--previous", previous,
+                            "--binary", tool, "--examples", unpacked / "examples"], check=True)
         subprocess.run([sys.executable, "-m", "testing.regression.evidence_checks", tool], check=True)
         subprocess.run([sys.executable, "-m", "testing.e2e.journey", unpacked / "bin" / name], check=True)
         check_port_retry(unpacked / "bin" / name, unpacked / "examples/ci/suite.yaml", work)

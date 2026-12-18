@@ -64,7 +64,7 @@ class Checks(unittest.TestCase):
 
     def test_live_groups_cover_the_full_run(self):
         expected = {
-            "profiles": ["workflow_profiles"],
+            "profiles": ["workflow_profiles", "recipes"],
             "review": ["review_live", "bindings_live"],
             "application": ["login_live", "enforcement_live"],
         }
@@ -179,6 +179,14 @@ class Checks(unittest.TestCase):
             self.assertIn("uses: 123jsen/cloakspec@action-v1", text)
 
     def test_package_targets(self):
+        steps = RELEASE["package"]["steps"]
+        previous, = [s for s in steps if s.get("with", {}).get("path") == "target/previous-source"]
+        self.assertEqual(previous["if"], "github.event_name == 'workflow_dispatch'")
+        self.assertRegex(previous["with"]["ref"], r"^[0-9a-f]{40}$")
+        install, = [s for s in steps if "CLOAKSPEC_PREVIOUS_BIN" in s.get("run", "")]
+        self.assertEqual(install["if"], previous["if"])
+        self.assertIn("--locked", install["run"])
+        self.assertLess(steps.index(previous), steps.index(install))
         self.assertEqual({r["host"] for r in ROWS}, {f"{arch}-{osname}"
                          for arch in ("aarch64", "x86_64")
                          for osname in ("apple-darwin", "unknown-linux-gnu")})

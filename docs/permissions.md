@@ -13,6 +13,18 @@ For the installed binary alone, start with the [portable invoice walkthrough](qu
 
 A permission suite needs an [evaluator declaration](#write-your-own-test) even for fixtures. Leave the credential variables unset for offline tests. For one file, use `test SUITE --source FIXTURE` or `test SUITE --realm IMPORT`.
 
+## Compare the directory sync policy
+
+Download the [integration recipes](integrations.md) or start from the current repository root. Follow the [Linux Docker setup](#evaluate-the-same-policy-in-keycloak) to preload Keycloak. The smaller offline ZIP does not include realm imports.
+
+```sh
+p=examples/directory-sync
+cloakspec review "$p/suite.yaml" --realms --rules "$p/rules.yaml" \
+  --before "$p/approved.json" --after "$p/proposed.json"
+```
+
+Expect exit 1. Reading stays allowed. Deletion changes from deny to allow. The [proposed realm](../examples/directory-sync/proposed.json) attaches the delete scope to the readers policy. In your practice copy restore the managers policy as shown in the [approved realm](../examples/directory-sync/approved.json) and repeat for exit 0. Both revisions use the same reader role for the service.
+
 ## Try the regression offline
 
 Run from the repository root with `cloakspec` on PATH. These examples use only invented data.

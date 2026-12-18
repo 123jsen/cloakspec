@@ -32,6 +32,8 @@ Expect one failure in the scoped ID token. Use the baseline for both sides to ch
 
 ## Start with just one application
 
+Try the [Argo CD group path](argo-cd.md) or [Grafana ID token](grafana.md) recipe for a matching suite and offline observations. Each fixture must contain just the cases in the chosen suite. Switching from the six generated cases above to the two below requires a matching pair of fixtures or live realm imports.
+
 If your consumer needs `viewers` on its scoped ID token and must receive no groups by default, try this smaller policy on the same synthetic import.
 
 ```sh

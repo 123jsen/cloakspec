@@ -2,7 +2,7 @@
 
 **Regression tests for Keycloak permissions and token claims.** Write a spec in YAML for what each user or service account should be able to do. CloakSpec checks the selected identities before and after a realm change and reports unexpected grants, lost access and changes to token claims.
 
-[Install](#install) · [Try the example](docs/quickstart.md) · [Watch the terminal replay](https://123jsen.github.io/cloakspec/examples/terminal.html) · [Documentation](https://123jsen.github.io/cloakspec/) · [GitHub Actions](docs/ci.md)
+[Install](#install) · [Try the example](docs/quickstart.md) · [Watch the terminal replay](https://123jsen.github.io/cloakspec/examples/terminal.html) · [Documentation](https://123jsen.github.io/cloakspec/) · [Integration recipes](docs/integrations.md) · [GitHub Actions](docs/ci.md)
 
 The directory sync service may read users. It must never delete them. These two checks belong to one [test case](examples/directory-sync/suite.yaml).
 
@@ -32,6 +32,8 @@ The example compares decisions recorded in two local JSON files. To ask Keycloak
 [![Keycloak compatibility](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml)
 [![Dependency security](https://github.com/123jsen/cloakspec/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/security.yml)
 
+**Try it on GitHub.** [Use the example template](https://github.com/123jsen/cloakspec-example/generate) or inspect a [grant](https://github.com/123jsen/cloakspec-example/pull/1), a [missing test](https://github.com/123jsen/cloakspec-example/pull/2) and the [repair](https://github.com/123jsen/cloakspec-example/pull/3). The offline workflow needs no local installation or Keycloak credentials.
+
 ## What CloakSpec checks
 
 | Check | What it tells you |
@@ -42,6 +44,8 @@ The example compares decisions recorded in two local JSON files. To ask Keycloak
 | [Application access](docs/workflows.md#test-the-actual-login-and-application) | Whether a local API enforces the expected permissions and whether a request changes stored data. |
 | [Terraform changes](docs/terraform.md) | Which changes in a plan may explain a difference between two rendered realm configurations. |
 | [Keycloak upgrades](docs/workflows.md#test-an-upgrade-on-one-database) | Whether permissions and token claims change when you upgrade Keycloak using the same disposable PostgreSQL database. |
+
+[Choose a testing approach](docs/choose.md) or try a recipe for [Argo CD](docs/argo-cd.md), [Grafana](docs/grafana.md), [database upgrades](docs/upgrade.md) or [HTTP enforcement](docs/http.md).
 
 ## Install
 
@@ -72,7 +76,9 @@ cloakspec test
 
 **Expect exit 1.** Both required checks are present. The proposed decision wrongly allows deletion. [Repair the example](docs/quickstart.md) and try removing the denial check to see how coverage works.
 
-With only the executable, run `cloakspec init --example permissions` in an empty directory, then `cloakspec test`. This separate [three-identity tutorial](docs/quickstart.md#run-the-offline-example) starts with two unexpected grants.
+With a development build that lists `directory-sync` in `cloakspec init --help`, run `cloakspec init --example directory-sync` and then `cloakspec test` in an empty directory. The released v0.9.0-rc.4 CLI uses the four-file download for this exercise.
+
+For a second example with only the executable, run `cloakspec init --example permissions` in an empty directory, then `cloakspec test`. This separate [three-identity tutorial](docs/quickstart.md#run-the-offline-example) starts with two unexpected grants.
 
 ## Review a Keycloak realm change
 

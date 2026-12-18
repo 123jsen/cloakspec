@@ -1,0 +1,22 @@
+# Reviewed ID token checks for the synthetic grafana client.
+# Profile grafana. Check the group membership mapper on the ID token and the configured group path in Grafana.
+cases:
+- client: dashboards
+  expect:
+  - check:
+      op: equals
+      value: dashboards
+    path: /azp
+  - check:
+      op: contains
+      value:
+      - observability
+    path: /groups
+  name: user/member/dashboards/token/id
+  token: id
+  user: member
+evaluator:
+  client: cloakspec-evaluator
+  secret_env: CLOAKSPEC_EVALUATOR
+  temporary: true
+realm: lab

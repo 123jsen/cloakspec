@@ -1,0 +1,8 @@
+{
+  "user/member/dashboards/token/id": {
+    "azp": "dashboards",
+    "groups": [
+      "observability"
+    ]
+  }
+}

@@ -9,6 +9,19 @@ Choose the review that matches your inputs.
 | An untrusted pull request | [Read only the proposed JSON](#use-the-github-workflow) and load the suite, baseline and approvals from the protected branch. |
 | Two trusted synthetic realm imports | [Run Keycloak](#live-checks) on a dedicated Linux Docker host. |
 
+## Run the example on GitHub
+
+[Use the template](https://github.com/123jsen/cloakspec-example/generate) and open **Actions → Check Keycloak permissions → Run workflow** in your copy. Use the default branch. GitHub runs the CLI with synthetic data. You can also [read the workflow](https://github.com/123jsen/cloakspec-example/blob/main/.github/workflows/permissions.yml) without creating a repository.
+
+| Scenario | Expected outcome | Example change |
+|---|---|---|
+| `current` | Both steps pass on the original files. | [Reorder decisions without changing access](https://github.com/123jsen/cloakspec-example/pull/4) |
+| `unexpected-grant` | Coverage passes. Review blocks the new permission. | [Grant delete](https://github.com/123jsen/cloakspec-example/pull/1) |
+| `missing-test` | Coverage fails and the workflow skips review. | [Remove the denial](https://github.com/123jsen/cloakspec-example/pull/2) |
+| `repaired` | Both steps pass with approved decisions. | [Restore the denial](https://github.com/123jsen/cloakspec-example/pull/3) |
+
+In a practice pull request, the template compares the proposed suite to base rules and the proposed observation to the base suite and baseline. Review edits to the workflow itself independently. Keep private fixtures and privileged credentials out of the template. For live checks, collect observations in a separate trusted job or use [two reviewed realm imports](permissions.md#compare-the-directory-sync-policy).
+
 ## Check permission coverage in CI
 
 Use the [directory sync example](quickstart.md) in a trusted checkout under `examples/directory-sync`. With [CloakSpec installed](../README.md#install), start in the repository root.

@@ -1,4 +1,4 @@
-"""Exercise both installed starters without a checkout, PATH tools, network or credentials."""
+"""Exercise the installed starters without PATH tools, network or credentials."""
 from testing import ROOT
 import json
 from pathlib import Path
@@ -30,6 +30,7 @@ def journey(binary, work):
     assert "init --example permissions" in help_text and "demo" not in help_text
     assert "Expect exit 1" in help_text and "realm doctor" in help_text
     assert "--invoices" not in run("init", "--help")
+    assert "init --example directory-sync" in help_text
     for task, expected in {
         "snapshot": ("--baseline observed.json", "same identities"),
         "realm doctor": ("--guided", "--selected"),
@@ -55,6 +56,20 @@ def journey(binary, work):
     assert "init --example permissions" in run("test", status=2)
     run("demo", status=2)
     assert not list(work.iterdir())
+
+    folder = work / "directory sync"
+    how = run("init", folder.name, "--example", "directory-sync")
+    assert "test 'directory sync'" in how and "delete decision to deny" in how
+    assert {f.name for f in folder.iterdir()} == {"suite.yaml", "rules.yaml", "baseline.json", "candidate.json"}
+    for item in folder.iterdir():
+        assert item.read_bytes() == (ROOT / "examples/directory-sync" / item.name).read_bytes()
+    assert "users / delete" in run("test", folder.name, status=1)
+    candidate = folder / "candidate.json"
+    candidate.write_bytes((folder / "baseline.json").read_bytes())
+    run("init", folder.name, "--example", "directory-sync", status=2)
+    run("test", folder.name)
+    run("init", "invalid", "--example", "directory-sync", "--role", "admin", status=2)
+    assert not (work / "invalid").exists()
 
     # The two most obvious ways to start both used to exit 2.
     run("init")

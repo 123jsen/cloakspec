@@ -11,8 +11,8 @@ pub struct Starter {
     /// New directory. Existing files and directories are never replaced.
     #[arg(default_value = "cloakspec-example")]
     directory: PathBuf,
-    /// Start with claim and audience checks or a permission policy.
-    #[arg(long,value_parser=["permissions","audience"],conflicts_with="invoices")]
+    /// Choose the directory sync quickstart, a three-identity permission policy or an audience check.
+    #[arg(long,value_parser=["directory-sync","permissions","audience"],conflicts_with="invoices")]
     example: Option<String>,
     #[arg(long,hide=true, conflicts_with_all=["client","role","audience"])]
     invoices: bool,
@@ -47,7 +47,8 @@ impl Starter {
             audience,
             role,
         } = self;
-        let permissions = invoices || example.as_deref() == Some("permissions");
+        let directory_sync = example.as_deref() == Some("directory-sync");
+        let permissions = invoices || directory_sync || example.as_deref() == Some("permissions");
         ensure!(
             !permissions || (client.is_none() && audience.is_none() && role.is_none()),
             "--client, --audience and --role configure the audience example only"
@@ -95,6 +96,31 @@ impl Starter {
             }
             Ok(())
         };
+        if directory_sync {
+            write(&[
+                (
+                    "rules.yaml",
+                    include_str!("../examples/directory-sync/rules.yaml"),
+                ),
+                (
+                    "suite.yaml",
+                    include_str!("../examples/directory-sync/suite.yaml"),
+                ),
+                (
+                    "baseline.json",
+                    include_str!("../examples/directory-sync/baseline.json"),
+                ),
+                (
+                    "candidate.json",
+                    include_str!("../examples/directory-sync/candidate.json"),
+                ),
+            ])?;
+            writeln!(
+                Reporter,
+                "Created an offline directory sync project in {folder}.\n  {bin} test {dir}\nExpect one failure (exit 1). In {folder}/candidate.json change the delete decision to deny. Leave read allowed and run the same command again."
+            )?;
+            return Ok(());
+        }
         if permissions {
             write(&crate::project::files())?;
             writeln!(

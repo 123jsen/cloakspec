@@ -19,6 +19,10 @@ PAGES = [
      "Catch unexpected Keycloak roles, token claims and permission changes. Install the CloakSpec CLI and try an offline regression in a clean directory."),
     ("docs/quickstart.md", "test-keycloak-permissions", "Quickstart", "Test Keycloak permissions with directory sync",
      "Test a service account against a YAML spec, find an unexpected grant, repair the example and catch a missing denial offline."),
+    ("docs/integrations.md", "keycloak-integration-recipes", "Integration recipes", "Keycloak integration recipes",
+     "Download runnable Keycloak examples for GitHub Actions, Terraform, Argo CD, Grafana, HTTP authorization and database upgrade testing."),
+    ("docs/choose.md", "keycloak-testing-options", "Compare approaches", "Choosing a Keycloak testing approach",
+     "Compare manual Keycloak policy evaluation, Testcontainers, scripts and CloakSpec. Choose which checks to run in the application."),
     ("docs/use-cases.md", "keycloak-testing-use-cases", "Use cases", "Choose a Keycloak test",
      "Choose coverage, a single test, a before-and-after review or an API check. Find missing checks and unplanned role grants in the bundled examples."),
     ("docs/workflows.md", "keycloak-permission-coverage", "Find missing tests", "Find missing Keycloak permission tests in CI",
@@ -27,6 +31,14 @@ PAGES = [
      "Compare Keycloak resource and scope decisions across two disposable realms. See how access can change while roles stay the same."),
     ("docs/getting-started.md", "keycloak-test-realm", "Token claims", "Test token claims in a synthetic Keycloak realm",
      "Draft checks for a client, select users and scopes, and diagnose missing configuration before starting an isolated Keycloak server."),
+    ("docs/argo-cd.md", "keycloak-argocd-groups", "Argo CD", "Test Keycloak groups in the Argo CD ID token",
+     "Diagnose a leading slash in Argo CD group claims. Check scoped and unscoped ID tokens and compare two Keycloak group mappers."),
+    ("docs/grafana.md", "keycloak-grafana-team-sync", "Grafana", "Test Grafana Team Sync group claims in Keycloak",
+     "Find missing groups in a Grafana ID token, reproduce the problem with a synthetic Keycloak realm and check the mapper repair."),
+    ("docs/http.md", "keycloak-http-authorization", "HTTP enforcement", "Test HTTP authorization after a Keycloak policy check",
+     "Run a local HTTP API with Keycloak, send an allowed and a denied POST and check for unexpected changes to stored data."),
+    ("docs/upgrade.md", "keycloak-database-upgrade", "Database migration", "Test a Keycloak database upgrade",
+     "Rehearse a Keycloak migration on disposable PostgreSQL. Compare a known failure with six approved permission checks on the same database."),
     ("docs/terraform.md", "terraform-keycloak-access", "Terraform plans", "Review a Terraform plan for Keycloak access changes",
      "Test whether a planned Terraform role change grants additional Keycloak access. Compare synthetic imports and trace access changes to the corresponding plan."),
     ("docs/ci.md", "keycloak-ci", "CI integration", "Check Keycloak permissions and claims in CI",
@@ -48,7 +60,40 @@ SITE = "https://123jsen.github.io/cloakspec/"
 EXAMPLE = ("suite.yaml", "rules.yaml", "baseline.json", "candidate.json")
 
 
+# Allowlist the practice inputs. A local export, plan or state file must never enter the download.
+CLAIMS = ("approved.json", "proposed.json", "suite.yaml", "baseline.json", "candidate.json")
+RECIPES = {
+    "examples/directory-sync": (*CLAIMS, "rules.yaml"),
+    "examples/integrations/argo-cd": CLAIMS,
+    "examples/integrations/grafana": CLAIMS,
+    "examples/permissions": (*EXAMPLE, "approved.json", "regression.json"),
+    "examples/terraform": ("main.tf",),
+    "examples/enforcement": ("app.py", "fixture.py", "operations.yaml", "realm.json",
+                             "rules.yaml", "suite.yaml", "write-rules.yaml"),
+    "schemas": ("suite.json", "matrix.json", "operations.json"),
+    "": ("LICENSE",),
+}
+RECIPE_PATHS = [Path(folder) / name for folder, names in RECIPES.items() for name in names]
+
+
+def practice_files(out):
+    with zipfile.ZipFile(out / "recipes.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        for rel in RECIPE_PATHS:
+            path = ROOT / rel
+            if not path.is_file() or path.resolve() != path:
+                raise ValueError(path)
+            archive.write(path, "cloakspec-recipes/" + rel.as_posix())
+        archive.writestr("cloakspec-recipes/README.txt", (
+            "CloakSpec integration recipes\n\n"
+            "Start here: " + SITE + ROUTES["docs/integrations.md"] + "\n"
+            "From this directory, run cloakspec test examples/directory-sync.\n"
+            "Expect exit 1. The service unexpectedly gained delete access.\n"
+            "Use only synthetic inputs on an isolated host for live tests.\n"
+        ))
+
+
 def assets(out):
+    practice_files(out)
     for name in ("cloakspec.svg", "social.png"):
         shutil.copyfile(ROOT / "docs/assets" / name, out / name)
     examples = out / "examples"
@@ -111,7 +156,7 @@ def render(source, out):
             url = urlsplit(link)
             if link.startswith(SITE):
                 dest = link[len(SITE):] or "index.html"
-                if dest not in ("index.html", "directory-sync.zip", "examples/terminal.html"):
+                if dest not in ("index.html", "directory-sync.zip", "recipes.zip", "examples/terminal.html"):
                     raise ValueError(link)
                 child.attrSet("href", dest)
                 continue
@@ -185,23 +230,35 @@ def verify(out, base):
         for name in EXAMPLE:
             if archive.read("directory-sync/" + name) != (ROOT / "examples/directory-sync" / name).read_bytes():
                 raise ValueError(name)
+    with zipfile.ZipFile(out / "recipes.zip") as archive:
+        prefix = "cloakspec-recipes/"
+        expected = [prefix + rel.as_posix() for rel in RECIPE_PATHS] + [prefix + "README.txt"]
+        if sorted(archive.namelist()) != sorted(expected):
+            raise ValueError("Unexpected recipe archive contents")
+        for rel in RECIPE_PATHS:
+            if archive.read(prefix + rel.as_posix()) != (ROOT / rel).read_bytes():
+                raise ValueError(rel)
     if base:
         image = (out / "social.png").read_bytes()
         if (not image.startswith(b"\x89PNG\r\n\x1a\n") or len(image) >= 1_000_000
                 or int.from_bytes(image[16:20], "big") != 1280
                 or int.from_bytes(image[20:24], "big") != 640):
             raise ValueError("Expected a 1280 by 640 PNG social preview under 1 MB")
-        for path in pages:
+        canonical = {p: base + ("" if p == "index.html" else p) for p in pages}
+        for path, url in canonical.items():
             html = (out / path).read_text()
-            for expected in (f'rel="canonical" href="{base}{path}"',
+            for expected in (f'rel="canonical" href="{url}"',
                              f'property="og:image" content="{base}social.png"',
-                             f'property="og:url" content="{base}{path}"'):
+                             f'property="og:url" content="{url}"'):
                 if expected not in html:
                     raise ValueError((path, expected))
-        if len(ElementTree.parse(out / "sitemap.xml").getroot()) != len(PAGES):
+        if [loc.text for loc in ElementTree.parse(out / "sitemap.xml").iterfind(".//{*}loc")] != list(canonical.values()):
             raise ValueError("Incomplete sitemap")
-    elif (out / "sitemap.xml").exists():
-        raise ValueError("Unexpected preview sitemap")
+        listing = (out / "llms.txt").read_text()
+        if re.findall(r"^\- \[.*?\]\((.*?)\)", listing, re.M) != list(canonical.values()):
+            raise ValueError("Guide index differs from canonical URLs")
+    elif any((out / name).exists() for name in ("sitemap.xml", "llms.txt")):
+        raise ValueError("Unexpected preview index")
     print(f"PASS {len(pages)} pages, {count} internal links and resources, "
           f"{'canonical and sitemap' if base else 'offline noindex preview'}")
 
@@ -220,7 +277,7 @@ def build(out, base):
     index, urls = [], []
     for src, slug, label, title, description in PAGES:
         body, headings, sections = render(src, out)
-        url = base + ROUTES[src]
+        url = base + ("" if src == "README.md" else ROUTES[src])
         urls.append(url)
         metadata = (f'<link rel="canonical" href="{escape(url)}">' if base else
                     '<meta name="robots" content="noindex,nofollow">')
@@ -233,7 +290,7 @@ def build(out, base):
                          '<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">'
                          '<meta name="twitter:card" content="summary_large_image">')
         nav = ""
-        groups = {"README.md": "Start here", "docs/permissions.md": "Integrate",
+        groups = {"README.md": "Start here", "docs/permissions.md": "Integrations",
                   "docs/cli.md": "Reference", "SECURITY.md": "Project"}
         for page, _, caption, *_ in PAGES:
             if page in groups:
@@ -266,6 +323,15 @@ def build(out, base):
         for url in urls:
             ElementTree.SubElement(ElementTree.SubElement(tree, "url"), "loc").text = url
         ElementTree.ElementTree(tree).write(out / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+        lines = ["# CloakSpec", "",
+                 "> A CLI for regression testing Keycloak permissions and token claims.", "",
+                 "Start with the offline quickstart. Fixtures replay observations. Trusted realm imports "
+                 "with `review --realms` run Keycloak. Only an application test exercises an HTTP endpoint.", "",
+                 "For a review, exit 0 means the checks passed, 1 means a regression or gap, and 2 means "
+                 "the run was incomplete. Keep the approved suite, rules and baseline independent of the proposal.",
+                 "", "## Guides", ""]
+        lines.extend(f"- [{page[3]}]({url})  {page[4]}" for page, url in zip(PAGES, urls, strict=True))
+        (out / "llms.txt").write_text("\n".join(lines) + "\n")
         (out / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: " + base + "sitemap.xml\n")
     else:
         (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")

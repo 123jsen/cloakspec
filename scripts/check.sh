@@ -40,6 +40,7 @@ check_docs() {
     trap 'rm -rf -- "$preview"' EXIT
     python3 -m scripts.docs.site "$preview/guides"
     python3 -m scripts.docs.site "$preview/published" --base-url https://123jsen.github.io/cloakspec/
+    python3 -m testing.keycloak.recipes --binary "$binary" --mode offline
     python3 -m testing.regression.workflow_checks
     python3 -m testing.regression.lab_checks
     python3 -m testing.regression.editor_checks --binary "$binary"

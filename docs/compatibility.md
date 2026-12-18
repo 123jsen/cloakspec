@@ -38,8 +38,16 @@ The script builds the CLI unless you set `CLOAKSPEC_BIN` to a reviewed executabl
 
 ## Release and maintenance checks
 
+### What an upgrade should preserve
+
+Keep existing command names, documented aliases and valid YAML inputs working across patch releases. Test the combination of CLI, suite and action revision you deploy. A change that invalidates an existing policy or changes a verdict needs an explicit migration note and a version review. A release candidate can still change before the stable release.
+
+Use the [documented report format](cli.md#opt-in-permission-reports) for your command. Standard reviews and project reports use version 1. A live review with `--rules` returns version 2 with coverage and binding details. Check the version before reading the fields. Allow additional fields, reject unsupported versions and keep human diagnostic text out of automated decisions. Pin the [Action](ci.md) independently of the CLI and repeat both passing and failing cases when changing its revision.
+
+### Check a candidate
+
 - [Native build checks](../CONTRIBUTING.md#rehearse-a-release) install and exercise the CLI on Linux and macOS, each on x86-64 and ARM64. Linux builds use Debian 12. The macOS tests cover installation and local fixtures. Only Linux runs the disposable Keycloak tests.
-- Keep the deployed CLI and candidate CLI in different directories. Run the same passing, failing and malformed fixtures with each. Verify JSON schema version 1, cases, changed paths, findings and exit codes. Keep consumers tolerant of additive fields. Roll back by restoring the previous executable and its approved suite.
+- Keep the deployed and candidate CLIs in different directories. Run the same passing, failing and malformed fixtures with each. Check cases, changed paths, findings and exit codes. Roll back by restoring the previous executable and its approved suite. Save new examples and edited baselines separately.
 - Review upstream patches and run the compatibility checks when changing the default. Add a proposed image to the registry only in a reviewed change. Test the full matrix on the new default, the regression set on each listed release and the old-to-new fresh-import comparison. Never silently change test expectations to accept a new baseline.
 - A failed collection returns exit 2 without a result. A candidate assertion failure, unexpected grant or missing intent returns 1. Changes to these meanings require a migration guide, new contract tests and a versioning decision.
 

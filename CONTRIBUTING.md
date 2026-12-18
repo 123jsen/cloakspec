@@ -83,6 +83,8 @@ Run the [live checks](docs/compatibility.md#repeat-a-live-check) only with revie
 
 ## Rehearse a release
 
+The manual run installs the pinned v0.9.0-rc.4 source in a separate directory on each runner. It switches from that executable to the installed candidate and back, using the same permission project. Each must detect the grant, pass the repair, stop on a missing denial and reject malformed input without a verdict. To repeat this with two downloaded executables, run `python3 -m testing.e2e.upgrade --previous /path/to/old/cloakspec --binary /path/to/new/cloakspec` in a current checkout.
+
 From [Native builds and release draft](https://github.com/123jsen/cloakspec/actions/workflows/release.yml), choose **Run workflow** on `main`. This builds and installs all four native archives, then verifies their names, contents and executable architectures together. A manual run skips the release gates and creates no tag or draft. Download the individual archives from that run within seven days.
 
 For a release, the maintainer pushes a tag matching `v` followed by the version in `Cargo.toml`. Its commit must be on the history of `main`. The tag triggers fresh CLI, dependency, live and native checks. If all pass and the tag still points to the same commit, the workflow creates a GitHub draft with the four archives. Versions such as `0.9.0-rc.4` produce a prerelease draft. Review the notes, version and downloads before publishing manually. Cargo registry publishing stays disabled.
@@ -103,6 +105,10 @@ With Playwright and Google Chrome installed, run `python3 -m scripts.docs.site_c
 - Contribute only material you have permission to share under [Apache-2.0](LICENSE).
 
 ## Permission workflow tests
+
+Run `python3 -m testing.keycloak.recipes --binary /path/to/cloakspec --mode offline` to check the [recipe inputs](docs/integrations.md). Add `--examples /path/to/cloakspec-recipes/examples` to test an extracted download. Use the dependencies in `scripts/requirements.txt`.
+
+For live runs, follow the [isolated Docker setup](docs/compatibility.md) and run one group at a time. Use `--mode profiles` for Argo CD, Grafana and directory sync on the default Keycloak image. Use `--mode extended` for the database migration, HTTP and Terraform examples. Preload Keycloak 26.7.0 and 26.8.3 and PostgreSQL 16 Alpine for that group. It also needs Terraform with `terraform_data` support and runs a local apply in a temporary directory.
 
 Keep `src/checks/` independent of files, networking, processes and output. Workflows choose inputs and collect observations. The application and realm adapters remain independent. Render only reviewed fields and findings in `src/output.rs`. Exercise compatibility before replacing any report shape.
 
