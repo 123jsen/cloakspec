@@ -281,6 +281,8 @@ def build(out, base):
         urls.append(url)
         metadata = (f'<link rel="canonical" href="{escape(url)}">' if base else
                     '<meta name="robots" content="noindex,nofollow">')
+        if url == SITE:
+            metadata += '<meta name="google-site-verification" content="wctEQKeV0jfa6tRnbgdgtOGDv1iu0PQ3fz_WDnXwjQk" />'
         if base:
             metadata += (f'<meta property="og:type" content="website"><meta property="og:url" content="{escape(url)}">'
                          f'<meta property="og:title" content="{escape(title)} | CloakSpec">'
