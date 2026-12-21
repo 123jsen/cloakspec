@@ -51,7 +51,7 @@ if [[ -n "${REVIEW_INTENT:-}" ]]; then
     args+=(--intent intent.yaml)
 fi
 
-version=0.9.0-rc.4
+version=0.9.0-rc.5
 name="cloakspec-$version-$arch-unknown-linux-gnu-bookworm"
 url="https://github.com/123jsen/cloakspec/releases/download/v$version/$name.tar.gz"
 curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \

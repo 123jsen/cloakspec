@@ -6,7 +6,7 @@ Start with the [directory sync example](quickstart.md) or use `cloakspec init --
 
 | Goal | Command | What a pass establishes |
 |---|---|---|
-| Start locally | `init [DIR]`, `init [DIR] --example permissions` or `init [DIR] --example directory-sync` (development build) | Files created. The sample candidate intentionally fails. |
+| Start locally | `init [DIR]`, `init [DIR] --example permissions` or `init [DIR] --example directory-sync` | Files created. The sample candidate intentionally fails. |
 | Repeat the project check | `test [DIR]` | All supplied checks and the strict fixture review passed. Any required matrix is complete. |
 | Check one observation | `test SUITE --source FILE_OR_URL` or `test SUITE --realm IMPORT` | The selected assertions hold on one input. |
 | Check an approved change | `review SUITE --before A --after B` | Candidate claim assertions pass. Both sides match their expected permission decisions. Changes in the checked sets match the approved changes. |

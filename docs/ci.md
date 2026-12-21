@@ -35,7 +35,7 @@ The first command reports **2/2**. The project test repeats that check, then cat
 
 ## Use the GitHub Action
 
-Use `123jsen/cloakspec@action-v1` on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action reads files already in the workspace. It downloads the matching v0.9.0-rc.4 binary from GitHub Releases into a temporary directory, runs an offline fixture review and removes the executable. It needs no token, Rust, Docker or running Keycloak. It trusts the published release assets.
+Use `123jsen/cloakspec@action-v1` on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action reads files already in the workspace. It downloads the Linux binary pinned by the Action revision into a temporary directory, runs an offline fixture review and removes the executable. The `action-v1` tag still uses v0.9.0-rc.4. The script on `main` uses v0.9.0-rc.5. It needs no token, Rust, Docker or running Keycloak. It trusts the published release assets.
 
 Copy the [directory sync files](https://123jsen.github.io/cloakspec/directory-sync.zip) into `examples/directory-sync` in a practice repository. Save the following as `.github/workflows/permissions.yml` on the trusted default branch. Choose **Run workflow** on that branch.
 

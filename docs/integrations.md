@@ -2,7 +2,7 @@
 
 Choose a change that could break access in your application. Each recipe includes a failing case and a way to check the repair. Start with one client and one expectation that a reviewer can confirm.
 
-**[Download the examples](https://123jsen.github.io/cloakspec/recipes.zip)** and open the extracted `cloakspec-recipes` directory. The commands below also work from a current source checkout. Use the [released CLI](../README.md#install) with the downloaded examples. The older v0.9.0-rc.4 binary archive predates some of these files.
+**[Download the examples](https://123jsen.github.io/cloakspec/recipes.zip)** and open the extracted `cloakspec-recipes` directory. You can also run the commands below from the extracted [v0.9.0-rc.5 archive](../README.md#install) or a source checkout.
 
 ## Choose a recipe
 

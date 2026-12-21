@@ -14,7 +14,7 @@ permissions:
   - {resource_server: directory-api, resource: users, scope: delete, expect: deny}
 ```
 
-Extract the [example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip) and run this command beside `suite.yaml`. The example uses recorded decisions and runs offline.
+In an empty directory, run `cloakspec init --example directory-sync` to create the four example files. You can also extract the [example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip) and open the folder containing `suite.yaml`. Both paths work offline.
 
 ```sh
 cloakspec test
@@ -60,12 +60,12 @@ Both runs exit with code 1. [Repair the example](docs/quickstart.md), [evaluate 
 
 ## Install
 
-Choose a [v0.9.0-rc.4 release candidate](https://github.com/123jsen/cloakspec/releases/tag/v0.9.0-rc.4) binary. The CLI runs without Rust or Python. Use `uname -m` to check your processor.
+Choose a [v0.9.0-rc.5 release candidate](https://github.com/123jsen/cloakspec/releases/tag/v0.9.0-rc.5) binary. The CLI runs without Rust or Python. Use `uname -m` to check your processor.
 
 | System | x86-64 | ARM64 |
 |---|---|---|
-| macOS | [Intel Mac](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.4/cloakspec-0.9.0-rc.4-x86_64-apple-darwin.tar.gz) | [Apple silicon](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.4/cloakspec-0.9.0-rc.4-aarch64-apple-darwin.tar.gz) |
-| Linux | [Intel or AMD](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.4/cloakspec-0.9.0-rc.4-x86_64-unknown-linux-gnu-bookworm.tar.gz) | [ARM64](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.4/cloakspec-0.9.0-rc.4-aarch64-unknown-linux-gnu-bookworm.tar.gz) |
+| macOS | [Intel Mac](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-x86_64-apple-darwin.tar.gz) | [Apple silicon](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-aarch64-apple-darwin.tar.gz) |
+| Linux | [Intel or AMD](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-x86_64-unknown-linux-gnu-bookworm.tar.gz) | [ARM64](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-aarch64-unknown-linux-gnu-bookworm.tar.gz) |
 
 Extract your archive and open the extracted directory in a terminal. Run `./bin/cloakspec --version` to try it there, or install it for your account.
 
@@ -79,15 +79,16 @@ The installer refuses to replace an existing executable. Linux builds use Debian
 
 ## Try the offline example
 
-[Download the directory sync example](https://123jsen.github.io/cloakspec/directory-sync.zip), extract it and open the directory containing `suite.yaml`. In a checkout, use `examples/directory-sync`. The example works with v0.9.0-rc.4. It needs no server or credentials.
+Start in an empty directory. The CLI creates a `cloakspec-example` folder with the suite, rules and two sets of recorded decisions. You need no Keycloak server or credentials.
 
 ```sh
+cloakspec init --example directory-sync
 cloakspec test
 ```
 
 **Expect exit 1.** Both required checks are present. The proposed decision wrongly allows deletion. [Repair the example](docs/quickstart.md) and try removing the denial check to see how coverage works.
 
-With a development build that lists `directory-sync` in `cloakspec init --help`, run `cloakspec init --example directory-sync` and then `cloakspec test` in an empty directory. The released v0.9.0-rc.4 CLI uses the four-file download for this exercise.
+If you already have the [example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip) or the `examples/directory-sync` folder from the release, open the directory containing `suite.yaml` and run just `cloakspec test`.
 
 For a second example with only the executable, run `cloakspec init --example permissions` in an empty directory, then `cloakspec test`. This separate [three-identity tutorial](docs/quickstart.md#run-the-offline-example) starts with two unexpected grants.
 
@@ -142,7 +143,7 @@ brew install 123jsen/tap/cloakspec
 cloakspec --version
 ```
 
-The formula installs the tagged examples under `$(brew --prefix 123jsen/tap/cloakspec)/share/cloakspec/examples`. Use the download above for the directory sync example.
+The formula installs the tagged examples under `$(brew --prefix 123jsen/tap/cloakspec)/share/cloakspec/examples`. Run `cloakspec init --example directory-sync` to create a writable copy of the offline example.
 
 Review the [formula](https://github.com/123jsen/cloakspec/blob/main/Formula/cloakspec.rb) before trusting it. If your Homebrew version predates `brew trust`, omit that line.
 
@@ -151,7 +152,7 @@ Review the [formula](https://github.com/123jsen/cloakspec/blob/main/Formula/cloa
 Use Git, Rust with Cargo and a C compiler. The [native checks](docs/compatibility.md#release-and-maintenance-checks) use Rust 1.94.1.
 
 ```sh
-git clone --branch v0.9.0-rc.4 --depth 1 https://github.com/123jsen/cloakspec.git
+git clone --branch v0.9.0-rc.5 --depth 1 https://github.com/123jsen/cloakspec.git
 cd cloakspec
 cargo install --locked --path .
 cloakspec --version
