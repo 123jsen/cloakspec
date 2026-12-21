@@ -25,6 +25,7 @@ def check_queries(page):
         "integration recipes": "keycloak-integration-recipes.html",
         "--json-errors": "keycloak-ci.html#read-a-review-in-ci",
         "quickstart": "test-keycloak-permissions.html",
+        "benchmarks": "benchmarks.html",
         "directory sync": "test-keycloak-permissions.html",
         "realm imports": "cli.html#choose-fixtures-or-realm-imports",
         "--realm": "cli.html#choose-fixtures-or-realm-imports",

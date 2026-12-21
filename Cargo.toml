@@ -36,6 +36,7 @@ include = [
     "/docs/http.md",
     "/docs/upgrade.md",
     "/docs/choose.md",
+    "/docs/benchmarks.md",
     "/docs/quickstart.md",
     "/docs/use-cases.md",
     "/docs/terraform.md",

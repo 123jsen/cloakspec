@@ -171,23 +171,43 @@ pub fn text(realm: &str, input: &str, reports: &[Report], failed: usize) -> anyh
 }
 
 pub fn json(realm: &str, input: &str, reports: &[Report], failed: usize) -> anyhow::Result<()> {
-    writeln!(
-        Reporter,
-        "{}",
-        serde_json::to_string_pretty(&report(realm, input, reports, failed))?
-    )?;
+    Reporter.json(&report(realm, input, reports, failed), true)?;
     Ok(())
 }
 
-pub fn report(realm: &str, input: &str, reports: &[Report], failed: usize) -> serde_json::Value {
-    let mut report = json!({
-        "schema_version": 1, "token_counts":tokens(reports), "realm":realm, "input":input, "failed":failed,"cases":reports,
-    });
-    for (i, case) in reports.iter().enumerate() {
-        if !case.changed_paths.is_empty() {
-            report["cases"][i]["change_details"] = json!(case.changed_paths);
-        }
+// Borrow the completed cases. Building a second Value tree for every permission
+// used to dominate peak memory for large CI reports.
+#[derive(serde::Serialize)]
+pub(crate) struct JsonReport<'a> {
+    #[serde(flatten)]
+    metadata: serde_json::Value,
+    #[serde(serialize_with = "write_cases")]
+    cases: &'a [Report],
+}
+
+fn write_cases<S: serde::Serializer>(cases: &[Report], serializer: S) -> Result<S::Ok, S::Error> {
+    #[derive(serde::Serialize)]
+    struct Row<'a> {
+        #[serde(flatten)]
+        report: &'a Report,
+        #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+        change_details: &'a std::collections::BTreeMap<String, String>,
     }
+    serializer.collect_seq(cases.iter().map(|report| Row {
+        report,
+        change_details: &report.changed_paths,
+    }))
+}
+
+pub(crate) fn report<'a>(
+    realm: &str,
+    input: &str,
+    reports: &'a [Report],
+    failed: usize,
+) -> JsonReport<'a> {
+    let mut report = json!({
+        "schema_version": 1, "token_counts":tokens(reports), "realm":realm, "input":input, "failed":failed,
+    });
     let decisions: usize = reports.iter().map(|r| r.permissions.len()).sum();
     if decisions > 0 {
         report["permission_checks"] = json!(decisions);
@@ -201,7 +221,10 @@ pub fn report(realm: &str, input: &str, reports: &[Report], failed: usize) -> se
         report["coverage"] = json!({"configured":reports.len(),"evaluated":reports.len()});
         report["command"] = json!("review");
     }
-    report
+    JsonReport {
+        metadata: report,
+        cases: reports,
+    }
 }
 
 // Attribute values and text nodes share this encoder. XML 1.0 excludes a
@@ -476,14 +499,15 @@ pub fn extended(
 ) -> anyhow::Result<bool> {
     let failed = rows.iter().filter(|r| !r.passed()).count();
     if as_json {
-        let mut data = report(realm, input, rows, failed);
+        let mut envelope = report(realm, input, rows, failed);
+        let data = &mut envelope.metadata;
         data["schema_version"] = serde_json::json!(2);
         data["command"] = serde_json::json!(command);
         data["matrix"] = serde_json::json!(audit);
         if let Some(changes) = bindings {
             data["bindings"] = json!(changes);
         }
-        writeln!(Reporter, "{}", serde_json::to_string_pretty(&data)?)?;
+        Reporter.json(&envelope, true)?;
     } else {
         writeln!(
             Reporter,
@@ -504,13 +528,14 @@ pub fn application(realm: &str, rows: &[Report], as_json: bool) -> anyhow::Resul
     let count = rows.iter().map(|r| r.requests.len()).sum::<usize>();
     let input = "application only";
     if as_json {
-        let mut data = report(realm, input, rows, failed);
+        let mut envelope = report(realm, input, rows, failed);
+        let data = &mut envelope.metadata;
         data["schema_version"] = json!(2);
         data["command"] = json!("exercise");
         data["application_only"] = json!(true);
         data["permission_checks"] = json!(0);
         data["http_checks"] = json!(count);
-        writeln!(Reporter, "{}", serde_json::to_string_pretty(&data)?)?;
+        Reporter.json(&envelope, true)?;
     } else {
         writeln!(
             Reporter,

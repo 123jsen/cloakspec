@@ -20,7 +20,7 @@ impl From<&Case> for Subject {
 }
 
 // The calling client can differ from the resource server.
-#[derive(Clone, Eq, PartialEq, Ord, PartialOrd, Deserialize, Serialize)]
+#[derive(Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Target {
     #[serde(rename = "resource_server")]

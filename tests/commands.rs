@@ -277,6 +277,7 @@ fn failed_output_is_an_incomplete_run_even_when_results_pass() {
         vec!["realm", "versions", "--json"],
         vec!["--help"],
         vec!["test", "examples/permissions"],
+        vec!["test", "examples/directory-sync", "--json"],
         vec![
             "review",
             "examples/suite.yaml",

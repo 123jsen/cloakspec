@@ -27,6 +27,7 @@ check_cli() {
     python3 -m testing.e2e.product_checks
     python3 -m testing.regression.fixture_checks
     python3 -m testing.regression.evidence_checks "$binary"
+    python3 -m testing.benchmarks --binary "$binary" --verify-only --sizes 1 1000
     python3 -m testing.e2e.journey "$binary"
     python3 -m testing.e2e.guided_checks "$binary"
     python3 -m testing.regression.worker_checks "$binary"
@@ -42,6 +43,7 @@ check_docs() {
     python3 -m scripts.docs.site "$preview/published" --base-url https://123jsen.github.io/cloakspec/
     python3 -m testing.keycloak.recipes --binary "$binary" --mode offline
     python3 -m testing.regression.workflow_checks
+    python3 -m testing.benchmarks.report
     python3 -m testing.regression.lab_checks
     python3 -m testing.regression.editor_checks --binary "$binary"
     if [ "$(uname -s)" = Linux ]; then

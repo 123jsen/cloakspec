@@ -11,7 +11,7 @@ pub fn parse(bytes: &[u8]) -> serde_json::Result<Value> {
 pub fn unique_value<'de, D: Deserializer<'de>>(d: D) -> Result<Value, D::Error> {
     Unique::deserialize(d).map(|u| u.0)
 }
-struct Unique(Value);
+pub(crate) struct Unique(pub(crate) Value);
 impl<'de> Deserialize<'de> for Unique {
     fn deserialize<D: Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
         decoder.deserialize_any(Json).map(Unique)
@@ -56,10 +56,14 @@ impl<'de> Visitor<'de> for Json {
     fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Value, M::Error> {
         let mut obj = Map::new();
         while let Some(name) = map.next_key::<String>()? {
-            if obj.contains_key(&name) {
-                return Err(M::Error::custom("duplicate JSON key"));
+            match obj.entry(name) {
+                serde_json::map::Entry::Occupied(_) => {
+                    return Err(M::Error::custom("duplicate JSON key"));
+                }
+                serde_json::map::Entry::Vacant(entry) => {
+                    entry.insert(map.next_value::<Unique>()?.0);
+                }
             }
-            obj.insert(name, map.next_value::<Unique>()?.0);
         }
         Ok(Value::Object(obj))
     }

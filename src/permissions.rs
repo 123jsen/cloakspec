@@ -216,6 +216,7 @@ pub fn attach(
         after.policies.len() == n && before.is_none_or(|b| b.policies.len() == n),
         "incomplete permission evaluation"
     );
+    report.permissions.reserve_exact(n);
     for p in &case.permissions {
         let target = Target::new(case, p);
         let observed = after

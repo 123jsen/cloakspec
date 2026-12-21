@@ -235,10 +235,16 @@ def check_replay(binary, work):
     baseline, review, project = map(shlex.split, commands)
     assert capture(baseline, 0) == frames[0]
     assert capture(review, 1) == frames[1]
-    assert shlex.split(block(readme, "sh")) == ["cloakspec", *review]
-    assert block(readme, "text") in frames[1]
+    assert shlex.split(block(readme, "sh")) == ["cloakspec", *project]
+    grant, missing = re.findall(r"```text\n(.*?)\n```", readme, re.DOTALL)[:2]
     assert block(ci, "text") in capture([*review, "--markdown"], 1)
-    assert capture(project, 1) == block(guide, "text")
+    failed = capture(project, 1)
+    assert failed == block(guide, "text") and grant in failed
+    suite = work / "suite.yaml"
+    original = suite.read_text()
+    suite.write_text("".join(original.splitlines(keepends=True)[:-1]))
+    assert missing in capture(project, 1)
+    suite.write_text(original)
     path = work / "candidate.json"
     data = json.loads(path.read_text())
     row = data["Directory sync"]["permissions"][1]
@@ -246,11 +252,9 @@ def check_replay(binary, work):
     row["decision"] = "deny"
     path.write_text(json.dumps(data))
     assert capture(project, 0) == frames[3]
-    suite = work / "suite.yaml"
-    original = suite.read_text()
     suite.write_text("".join(original.splitlines(keepends=True)[:-1]))
     gap = capture(project, 1)
-    assert "1/2" in gap and "missing" in gap and "Review skipped" in gap
+    assert missing in gap and "Review skipped" in gap
     suite.write_text(original)
     assert capture(project, 0) == frames[3]
     print("PASS directory sync, README, CI summary, terminal replay, deletion and repair")

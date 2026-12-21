@@ -114,11 +114,20 @@ pub fn test(path: Option<&Path>, as_json: bool) -> Result<bool> {
     let rows = review::paired(&suite, &old, &new, false, &review::Plan::default(), None)?;
     let failed = rows.iter().filter(|r| !r.passed()).count();
     if as_json {
-        writeln!(
-            Reporter,
-            "{}",
-            json!({"schema_version":1,"command":"test","matrix":audit,"review":output::report(&suite.realm,"fixture",&rows,failed)})
-        )?;
+        #[derive(serde::Serialize)]
+        struct Project<'a> {
+            schema_version: u8,
+            command: &'static str,
+            matrix: Option<matrix::Audit<'a>>,
+            review: output::JsonReport<'a>,
+        }
+        let data = Project {
+            schema_version: 1,
+            command: "test",
+            matrix: audit,
+            review: output::report(&suite.realm, "fixture", &rows, failed),
+        };
+        Reporter.json(&data, false)?;
     } else {
         if let Some(audit) = audit {
             audit.print(false)?;

@@ -1,10 +1,12 @@
 # ![](docs/assets/cloakspec.svg) CloakSpec
 
-**Regression tests for Keycloak permissions and token claims.** Write a spec in YAML for what each user or service account should be able to do. CloakSpec checks the selected identities before and after a realm change and reports unexpected grants, lost access and changes to token claims.
+**Who gains or loses access when a Keycloak realm changes?** CloakSpec is a CLI for regression testing Keycloak permissions and token claims. It compares access for the users and service accounts in your YAML tests, even when their roles stay the same. A separate rules file lets you catch missing deny tests.
 
-[Install](#install) · [Try the example](docs/quickstart.md) · [Watch the terminal replay](https://123jsen.github.io/cloakspec/examples/terminal.html) · [Documentation](https://123jsen.github.io/cloakspec/) · [Integration recipes](docs/integrations.md) · [GitHub Actions](docs/ci.md)
+[Install](#install) · [Try the example](docs/quickstart.md) · [Watch the terminal replay](https://123jsen.github.io/cloakspec/examples/terminal.html) · [Documentation](https://123jsen.github.io/cloakspec/) · [Benchmarks](docs/benchmarks.md) · [GitHub Actions](docs/ci.md)
 
-The directory sync service may read users. It must never delete them. These two checks belong to one [test case](examples/directory-sync/suite.yaml).
+## What if someone deletes the deny test?
+
+The directory sync service may read users. It must never delete them. The [test case](examples/directory-sync/suite.yaml) covers both decisions.
 
 ```yaml
 permissions:
@@ -12,21 +14,27 @@ permissions:
   - {resource_server: directory-api, resource: users, scope: delete, expect: deny}
 ```
 
-Extract the [example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip) and run this command in the directory containing `suite.yaml`.
+Extract the [example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip) and run this command beside `suite.yaml`. The example uses recorded decisions and runs offline.
 
 ```sh
-cloakspec review suite.yaml --before baseline.json --after candidate.json
+cloakspec test
 ```
 
-The report shows which decision changed.
+**With both tests in place**, CloakSpec reports that the service gained delete access.
 
 ```text
-FAIL   Directory sync  [client=sync, fixture, token=access]
-       permission directory-api · users / read · allow → allow
-       permission directory-api · users / delete · deny → allow (expected deny → deny)
+FAIL   Directory sync
+       directory-api · users / delete · expected deny · observed allow
 ```
 
-The example compares decisions recorded in two local JSON files. To ask Keycloak to evaluate the policies, [review two realm imports](#review-a-keycloak-realm-change). To check how an API enforces a decision, [test the application](docs/workflows.md#test-the-actual-login-and-application).
+**Remove the last line of `suite.yaml` and run the command again.** The remaining read check would pass on its own. CloakSpec first compares the suite with the [required permissions in `rules.yaml`](examples/directory-sync/rules.yaml). It stops the review and names the missing denial.
+
+```text
+1/2 required permission checks match the matrix. No policies executed.
+  Directory sync · directory-api · users / delete · missing · required deny
+```
+
+Both runs exit with code 1. [Repair the example](docs/quickstart.md), [evaluate two realm imports in Keycloak](#review-a-keycloak-realm-change) or [check enforcement in an application](docs/workflows.md#test-the-actual-login-and-application). In CI, keep `rules.yaml` on a trusted revision so a change cannot drop its own requirements.
 
 [![CLI checks](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml)
 [![Keycloak compatibility](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml)
@@ -34,18 +42,21 @@ The example compares decisions recorded in two local JSON files. To ask Keycloak
 
 **Try it on GitHub.** [Use the example template](https://github.com/123jsen/cloakspec-example/generate) or inspect a [grant](https://github.com/123jsen/cloakspec-example/pull/1), a [missing test](https://github.com/123jsen/cloakspec-example/pull/2) and the [repair](https://github.com/123jsen/cloakspec-example/pull/3). The offline workflow needs no local installation or Keycloak credentials.
 
+**How fast is a review?** In two [Linux benchmark runs](docs/benchmarks.md), the development build reviewed 20,000 recorded permissions for 10,000 accounts in 93 ms using 53 MiB of peak memory. A focused Python script was faster at that size. The report also compares CloakSpec, Python and Hurl against a running Keycloak server.
+
 ## What CloakSpec checks
 
 | Check | What it tells you |
 |---|---|
 | [Authorization policies](docs/permissions.md) | Which access decisions changed in Keycloak Authorization Services, even when role assignments stayed the same. |
 | [Token claims](docs/getting-started.md) | Whether access tokens, ID tokens and UserInfo contain the roles, audiences, groups and custom claims your clients expect. |
+| [Approved changes](docs/ci.md#rehearse-the-decision-locally) | Whether a planned token change also grants access beyond what the reviewer approved. |
 | [Permission coverage](docs/workflows.md) | Which required allow or deny checks are missing from your suite. |
 | [Application access](docs/workflows.md#test-the-actual-login-and-application) | Whether a local API enforces the expected permissions and whether a request changes stored data. |
 | [Terraform changes](docs/terraform.md) | Which changes in a plan may explain a difference between two rendered realm configurations. |
 | [Keycloak upgrades](docs/workflows.md#test-an-upgrade-on-one-database) | Whether permissions and token claims change when you upgrade Keycloak using the same disposable PostgreSQL database. |
 
-[Choose a testing approach](docs/choose.md) or try a recipe for [Argo CD](docs/argo-cd.md), [Grafana](docs/grafana.md), [database upgrades](docs/upgrade.md) or [HTTP enforcement](docs/http.md).
+[Choose a testing approach](docs/choose.md) or try an [integration recipe](docs/integrations.md) for [Argo CD](docs/argo-cd.md), [Grafana](docs/grafana.md), [database upgrades](docs/upgrade.md) or [HTTP enforcement](docs/http.md).
 
 ## Install
 

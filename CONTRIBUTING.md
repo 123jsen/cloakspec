@@ -55,6 +55,7 @@ The Rust application lives in `src/` with integration tests in `tests/`. Python 
 | `testing/regression/` | Fault injection, report integrity, schema and workflow checks. |
 | `testing/keycloak/` | Disposable issuers, policy evaluation, login and application integration. |
 | `testing/stress/` | Large generated suites and parallel workers. |
+| `testing/benchmarks/` | [Reproduce the performance comparison](docs/benchmarks.md) with generated fixtures and disposable Keycloak servers. |
 | `testing/support/` | Shared test fixtures, version selection and CLI helpers. |
 | `scripts/docs/`, `scripts/release/` | Site generation, package creation and release checks. |
 | `scripts/action/` | The composite Action's Linux runner. |

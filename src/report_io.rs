@@ -31,6 +31,24 @@ impl Reporter {
     pub(crate) fn write_fmt(&self, data: fmt::Arguments<'_>) -> Result<(), OutputError> {
         io::stdout().lock().write_fmt(data).map_err(OutputError)
     }
+
+    pub(crate) fn json(
+        &self,
+        data: &impl serde::Serialize,
+        pretty: bool,
+    ) -> Result<(), OutputError> {
+        // Serialize only after evaluation has completed. Keep stdout failures distinct,
+        // including those deferred until the final flush of a partially written report.
+        let mut writer = io::BufWriter::with_capacity(64 * 1024, io::stdout().lock());
+        if pretty {
+            serde_json::to_writer_pretty(&mut writer, data)
+        } else {
+            serde_json::to_writer(&mut writer, data)
+        }
+        .map_err(|e| OutputError(e.into()))?;
+        writer.write_all(b"\n").map_err(OutputError)?;
+        writer.flush().map_err(OutputError)
+    }
 }
 
 pub(crate) fn flush() -> Result<(), OutputError> {

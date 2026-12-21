@@ -16,6 +16,10 @@ Pick the check that answers the question raised by a change. For a single policy
 
 Run the [directory sync example](quickstart.md), repair the supplied observation, then remove the denial from the suite. The remaining read check can still pass. A separately reviewed `rules.yaml` lets `cloakspec test` report the missing expectation. A script can provide the same protection if it also maintains and checks that independent list.
 
+## How much work does a check take?
+
+The [benchmarks](benchmarks.md) compare the same two Keycloak policy decisions using a CloakSpec suite, a Python script and a Hurl file. The examples include the code for each approach. A separate offline comparison shows where the Python script finishes faster and how memory use changes as the suite grows.
+
 ## Limits to keep in mind
 
 Fixture review reads recorded data. Disposable Keycloak tests use synthetic imports and selected identities. A policy decision does not prove that a downstream service enforced it. Keep tests for application-specific role expressions, business rules, sessions and storage effects alongside the [integration recipes](integrations.md).

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Large fixture reviews use less memory. CloakSpec now parses one case at a time and writes JSON directly from the evaluated results. JSON object keys can appear in a different order. Field names, array order and exit codes remain the same. See the [benchmarks](docs/benchmarks.md).
 - Create the four-file offline [directory sync quickstart](docs/quickstart.md) with `cloakspec init --example directory-sync`. Existing audience and permission examples retain their commands.
 - Download [seven integration recipes](docs/integrations.md) or [run the GitHub template](docs/ci.md#run-the-example-on-github).
 - [Rehearse a CLI upgrade and rollback](CONTRIBUTING.md#rehearse-a-release) on Linux and macOS.

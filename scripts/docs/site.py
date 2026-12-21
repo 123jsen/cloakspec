@@ -16,13 +16,15 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = [
     ("README.md", "index", "Overview", "Test Keycloak permissions and token claims",
-     "Catch unexpected Keycloak roles, token claims and permission changes. Install the CloakSpec CLI and try an offline regression in a clean directory."),
+     "See who gains or loses access across Keycloak realm changes. Check policy decisions and token claims in CI, and catch missing deny tests with independent rules."),
     ("docs/quickstart.md", "test-keycloak-permissions", "Quickstart", "Test Keycloak permissions with directory sync",
      "Test a service account against a YAML spec, find an unexpected grant, repair the example and catch a missing denial offline."),
     ("docs/integrations.md", "keycloak-integration-recipes", "Integration recipes", "Keycloak integration recipes",
      "Download runnable Keycloak examples for GitHub Actions, Terraform, Argo CD, Grafana, HTTP authorization and database upgrade testing."),
     ("docs/choose.md", "keycloak-testing-options", "Compare approaches", "Choosing a Keycloak testing approach",
      "Compare manual Keycloak policy evaluation, Testcontainers, scripts and CloakSpec. Choose which checks to run in the application."),
+    ("docs/benchmarks.md", "benchmarks", "Benchmarks", "CloakSpec performance benchmarks",
+     "Compare the time and peak memory of two CloakSpec builds, Python and Hurl. Reproduce offline permission reviews and live Keycloak policy checks on Linux."),
     ("docs/use-cases.md", "keycloak-testing-use-cases", "Use cases", "Choose a Keycloak test",
      "Choose coverage, a single test, a before-and-after review or an API check. Find missing checks and unplanned role grants in the bundled examples."),
     ("docs/workflows.md", "keycloak-permission-coverage", "Find missing tests", "Find missing Keycloak permission tests in CI",
@@ -115,7 +117,6 @@ def render(source, out):
     content = (ROOT / source).read_text()
     if source == "README.md":
         content = content.replace("# ![](docs/assets/cloakspec.svg) CloakSpec", "# CloakSpec", 1)
-        content = content.replace("**Regression tests for Keycloak permissions and token claims.** ", "", 1)
         content = content.replace(" · [Documentation](" + SITE + ")", "", 1)
         # Keep the workflow links without loading live badges in the offline guide.
         content = re.sub(

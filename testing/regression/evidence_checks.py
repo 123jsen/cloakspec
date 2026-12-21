@@ -67,8 +67,12 @@ cases:
         write("head.json", {"Service": {"groups": new, "aud": ["svc"]}})
         for flags in ([], ["--watched-only"]):
             report = run(*pair, *flags, "--json", "--json-errors", code=status)
-            paths = json.loads(report.stdout)["cases"][0]["changed_paths"]
-            assert paths == (["/groups"] if status else [])
+            case = json.loads(report.stdout)["cases"][0]
+            assert case["changed_paths"] == (["/groups"] if status else [])
+            if status:
+                assert list(case["change_details"]) == ["/groups"]
+            else:
+                assert "change_details" not in case
     print("PASS permission envelopes, missing case, recovery, JSON errors, stable shapes and audience normalization")
 
     # Fake daemon. No installed Docker, host socket or credentials used.

@@ -3,7 +3,7 @@ use crate::{permissions::Decision, suite::Case};
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Source {
@@ -21,7 +21,8 @@ pub struct Evidence {
     pub identity: Identity,
     pub source: Source,
     pub claims: Value,
-    pub policies: BTreeMap<Target, PolicyObservation>,
+    // Lookups only. Suite order determines the order of the report.
+    pub policies: HashMap<Target, PolicyObservation>,
     pub simulated: Option<Value>,
     pub requests: Vec<HttpObservation>,
 }
@@ -31,7 +32,7 @@ impl Evidence {
             identity: case.into(),
             source,
             claims,
-            policies: BTreeMap::new(),
+            policies: HashMap::with_capacity(case.permissions.len()),
             simulated: None,
             requests: vec![],
         }

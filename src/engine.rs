@@ -5,7 +5,8 @@ use crate::{
     suite::{self, Suite},
 };
 use anyhow::{Context, Result, ensure};
-use serde_json::Value;
+use serde::de::{Deserializer, Error, MapAccess, Visitor};
+use std::collections::HashMap;
 use std::fs;
 
 pub async fn collect(input: &str, s: &Suite, jobs: u8) -> Result<Vec<Evidence>> {
@@ -40,42 +41,87 @@ impl std::fmt::Display for MissingCase {
     }
 }
 
-pub fn parse_fixture(file: &[u8], s: &Suite) -> Result<Vec<Evidence>> {
-    let mut claims = Vec::with_capacity(s.cases.len());
-    let mut fixture: Value = crate::input::parse(file).map_err(|e| {
-        anyhow::anyhow!(
-            "invalid claims JSON at line {}, column {}. {}",
-            e.line(),
-            e.column(),
-            if e.is_data() {
-                "Use unique keys at every level"
-            } else {
-                "Check JSON syntax. Use double quotes and omit comments and trailing commas"
-            }
-        )
-    })?;
-    let map = fixture
-        .as_object_mut()
-        .context("fixture must be a map keyed by case name")?;
-    ensure!(
-        !(map.contains_key("realm")
-            && (map.contains_key("clients") || map.contains_key("users"))
-            && map["realm"].is_string()),
-        crate::input::WrongInput::ExpectedFixture
-    );
-    for c in &s.cases {
-        let value = map
-            .remove(&c.name)
-            .with_context(|| MissingCase(c.name.clone()))?;
-        ensure!(value.is_object(), "{} needs object claims", c.name);
-        claims.push(Evidence::fixture(c, value).with_context(|| format!("case {}", c.name))?);
+// Consume one case at a time so the temporary JSON tree never spans the whole
+// fixture. Validate every key, including unknown cases, before returning rows.
+struct FixtureReader<'a>(&'a Suite);
+
+impl<'de> Visitor<'de> for FixtureReader<'_> {
+    type Value = Result<Vec<Evidence>>;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("a fixture keyed by case name")
     }
-    ensure!(
-        map.is_empty(),
-        "fixture has {} unexpected case(s). Match the suite case names exactly",
-        map.len()
-    );
-    Ok(claims)
+
+    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
+        let cases = &self.0.cases;
+        let slots: HashMap<_, _> = cases
+            .iter()
+            .enumerate()
+            .map(|(i, case)| (case.name.as_str(), i))
+            .collect();
+        let mut rows: Vec<_> = cases.iter().map(|_| None).collect();
+        let mut extra = std::collections::HashSet::new();
+        let (mut realm, mut entities) = (false, false);
+        while let Some(name) = map.next_key::<String>()? {
+            let crate::input::Unique(value) = map.next_value()?;
+            realm |= name == "realm" && value.is_string();
+            entities |= matches!(name.as_str(), "clients" | "users");
+            let Some(&i) = slots.get(name.as_str()) else {
+                if !extra.insert(name) {
+                    return Err(M::Error::custom("duplicate JSON key"));
+                }
+                continue;
+            };
+            if rows[i].is_some() {
+                return Err(M::Error::custom("duplicate JSON key"));
+            }
+            let case = &cases[i];
+            rows[i] = Some(if value.is_object() {
+                Evidence::fixture(case, value).with_context(|| format!("case {}", case.name))
+            } else {
+                Err(anyhow::anyhow!("{} needs object claims", case.name))
+            });
+        }
+        if realm && entities {
+            return Ok(Err(crate::input::WrongInput::ExpectedFixture.into()));
+        }
+        // Preserve the first failure in suite order, independent of file order.
+        let result = rows
+            .into_iter()
+            .zip(cases)
+            .map(|(row, case)| row.with_context(|| MissingCase(case.name.clone()))?)
+            .collect::<Result<Vec<_>>>();
+        Ok(result.and_then(|rows| {
+            ensure!(
+                extra.is_empty(),
+                "fixture has {} unexpected case(s). Match the suite case names exactly",
+                extra.len()
+            );
+            Ok(rows)
+        }))
+    }
+}
+
+pub fn parse_fixture(file: &[u8], s: &Suite) -> Result<Vec<Evidence>> {
+    let mut parser = serde_json::Deserializer::from_slice(file);
+    parser
+        .deserialize_map(FixtureReader(s))
+        .and_then(|rows| {
+            parser.end()?;
+            Ok(rows)
+        })
+        .map_err(|e| {
+            anyhow::anyhow!(
+                "invalid claims JSON at line {}, column {}. {}",
+                e.line(),
+                e.column(),
+                if e.is_data() {
+                    "The fixture must be a map keyed by case name. Use unique keys at every level"
+                } else {
+                    "Check JSON syntax. Use double quotes and omit comments and trailing commas"
+                }
+            )
+        })?
 }
 
 pub fn load(file: &std::path::Path) -> Result<Suite> {
@@ -138,6 +184,45 @@ pub fn render(
     }
     Ok(failures == 0)
 }
+#[test]
+fn fixtures_validate_all_keys_and_reject_trailing_data() {
+    let suite = parse_suite(include_str!("../examples/directory-sync/suite.yaml")).unwrap();
+    for raw in [
+        r#"{"Directory sync":{},"Directory \u0073ync":{}}"#,
+        r#"{"hidden":{},"hidd\u0065n":{}}"#,
+        r#"{"hidden":[{"inner":1,"inner":2}]}"#,
+        r#"{"Directory sync":{"claims":{"hidden":1,"hidden":2}}}"#,
+    ] {
+        let error = parse_fixture(raw.as_bytes(), &suite)
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(error.contains("unique keys"), "{error}");
+        assert!(!error.contains("hidden"));
+    }
+    let mut raw = include_bytes!("../examples/directory-sync/candidate.json").to_vec();
+    assert!(parse_fixture(&raw, &suite).is_ok());
+    raw.extend_from_slice(b" {}");
+    let error = parse_fixture(&raw, &suite).err().unwrap().to_string();
+    assert!(error.contains("invalid claims JSON"), "{error}");
+}
+
+#[test]
+fn fixtures_prioritize_input_kind_then_authored_case_order() {
+    let suite = parse_suite(include_str!("../examples/suite.yaml")).unwrap();
+    let error = parse_fixture(br#"{"clients":[],"realm":"lab"}"#, &suite)
+        .err()
+        .unwrap();
+    assert!(error.is::<crate::input::WrongInput>());
+    let error = parse_fixture(br#"{"Tenant administrator":42}"#, &suite)
+        .err()
+        .unwrap();
+    assert_eq!(
+        error.downcast_ref::<MissingCase>().unwrap().0,
+        "Tenant reader"
+    );
+}
+
 #[test]
 fn suite_errors_identify_the_fix_without_echoing_untrusted_values() {
     let input = include_str!("../examples/suite.yaml");
