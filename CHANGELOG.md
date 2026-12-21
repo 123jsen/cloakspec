@@ -1,13 +1,13 @@
 # CloakSpec changes
 
-## Unreleased
+## 0.9.0-rc.5
 
 - Large fixture reviews use less memory. CloakSpec now parses one case at a time and writes JSON directly from the evaluated results. JSON object keys can appear in a different order. Field names, array order and exit codes remain the same. See the [benchmarks](docs/benchmarks.md).
 - Create the four-file offline [directory sync quickstart](docs/quickstart.md) with `cloakspec init --example directory-sync`. Existing audience and permission examples retain their commands.
 - Download [seven integration recipes](docs/integrations.md) or [run the GitHub template](docs/ci.md#run-the-example-on-github).
 - [Rehearse a CLI upgrade and rollback](CONTRIBUTING.md#rehearse-a-release) on Linux and macOS.
 - [Test a directory service account](docs/quickstart.md) with the same permission checks in the CLI, replay and GitHub Action. Read the [online guides](https://123jsen.github.io/cloakspec/).
-- The development CLI now suggests the matching one-file or two-file command for a misplaced realm import or fixture.
+- The CLI now suggests the matching one-file or two-file command for a misplaced realm import or fixture.
 
 ## Distribution and GitHub Action v1
 

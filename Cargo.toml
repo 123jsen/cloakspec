@@ -1,6 +1,6 @@
 [package]
 name = "cloakspec"
-version = "0.9.0-rc.4"
+version = "0.9.0-rc.5"
 license = "Apache-2.0"
 repository = "https://github.com/123jsen/cloakspec"
 keywords = ["keycloak", "oidc", "testing", "cli", "regression"]
