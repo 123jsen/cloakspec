@@ -176,7 +176,7 @@ class Checks(unittest.TestCase):
             archive = row["archive"].replace(TAG[1:], version, 1)
             self.assertIn(f"/releases/download/v{version}/{archive}", readme)
         for text in (readme, (ROOT / "docs/ci.md").read_text()):
-            self.assertIn("uses: 123jsen/cloakspec@action-v1", text)
+            self.assertIn("uses: 123jsen/cloakspec-action@v1", text)
 
     def test_package_targets(self):
         steps = RELEASE["package"]["steps"]

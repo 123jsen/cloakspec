@@ -110,17 +110,18 @@ To verify that an application enforces the policy decisions, [send requests to a
 
 ## Use CloakSpec in CI
 
-The [GitHub Action](docs/ci.md#use-the-github-action) downloads the Linux binary and checks fixtures already in your workspace. It reports the same changes as an offline review. [Check permission coverage separately](docs/ci.md#check-permission-coverage-in-ci) to catch deleted tests.
+The [CloakSpec GitHub Action](https://github.com/123jsen/cloakspec-action) checks for missing tests and unexpected decisions in one step. Try it with the directory sync files in a trusted checkout.
 
 ```yaml
-- uses: 123jsen/cloakspec@action-v1
+- uses: 123jsen/cloakspec-action@v1
   with:
     suite: examples/directory-sync/suite.yaml
+    rules: examples/directory-sync/rules.yaml
     baseline: examples/directory-sync/baseline.json
     candidate: examples/directory-sync/candidate.json
 ```
 
-Keep the suite, baseline and optional intent on a trusted revision. A proposed change must never supply its own approvals.
+For pull requests, add `proposed-suite` to catch tests removed by the change. Keep the suite, rules, baseline and optional intent on a trusted revision. See the [two-checkout workflow](https://github.com/123jsen/cloakspec-example/blob/main/.github/workflows/permissions.yml) and [migration instructions](docs/ci.md#use-the-github-action).
 
 | Exit code | Meaning |
 |---|---|

@@ -89,16 +89,21 @@ def main(binary):
         run(0)
         run(0, RUNNER_ARCH="ARM64")
 
-        # Exercise the workflow a reader copies, including the absence of an intent file.
+        # The independent Action owns its hosted tests. Check that the published
+        # snippets agree and exercise their files with this checkout's CLI.
         guide = (ROOT / "docs/ci.md").read_text()
         example = yaml.safe_load(guide.split("```yaml", 1)[1].split("```", 1)[0])
         step_example = example["jobs"]["review"]["steps"][-1]
         readme = (ROOT / "README.md").read_text()
         snippet, = yaml.safe_load(readme.split("```yaml", 2)[2].split("```", 1)[0])
-        assert step_example["uses"] == snippet["uses"] == "123jsen/cloakspec@action-v1"
+        assert step_example["uses"] == snippet["uses"] == "123jsen/cloakspec-action@v1"
         assert step_example["with"] == snippet["with"]
         inputs = {"REVIEW_" + k.upper(): v.removeprefix("examples/")
                   for k, v in snippet["with"].items()}
+        rules = inputs.pop("REVIEW_RULES")
+        subprocess.run([binary, "coverage", inputs["REVIEW_SUITE"], "--rules", rules],
+                       cwd=project, check=True, timeout=10)
+        # Keep exercising the original adapter with the shared fixture inputs.
         assert set(inputs) == {"REVIEW_SUITE", "REVIEW_BASELINE", "REVIEW_CANDIDATE"}
         run(1, REVIEW_INTENT="", **inputs)
         assert "users / delete · deny → allow" in (work / "summary").read_text()

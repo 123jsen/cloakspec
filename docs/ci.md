@@ -5,7 +5,7 @@ Choose the review that matches your inputs.
 | What you have | How to check it |
 |---|---|
 | Trusted suite and two fixtures | [Run the GitHub Action](#use-the-github-action) to compare recorded decisions and claims. |
-| Independent permission rules | [Check coverage](#check-permission-coverage-in-ci) with the installed CLI before comparing decisions. |
+| Independent permission rules | Supply `rules` to the Action or [check coverage locally](#check-permission-coverage-in-ci). |
 | An untrusted pull request | [Read only the proposed JSON](#use-the-github-workflow) and load the suite, baseline and approvals from the protected branch. |
 | Two trusted synthetic realm imports | [Run Keycloak](#live-checks) on a dedicated Linux Docker host. |
 
@@ -15,10 +15,10 @@ Choose the review that matches your inputs.
 
 | Scenario | Expected outcome | Example change |
 |---|---|---|
-| `current` | Both steps pass on the original files. | [Reorder decisions without changing access](https://github.com/123jsen/cloakspec-example/pull/4) |
+| `current` | Coverage and review pass on the original files. | [Reorder decisions without changing access](https://github.com/123jsen/cloakspec-example/pull/4) |
 | `unexpected-grant` | Coverage passes. Review blocks the new permission. | [Grant delete](https://github.com/123jsen/cloakspec-example/pull/1) |
 | `missing-test` | Coverage fails and the workflow skips review. | [Remove the denial](https://github.com/123jsen/cloakspec-example/pull/2) |
-| `repaired` | Both steps pass with approved decisions. | [Restore the denial](https://github.com/123jsen/cloakspec-example/pull/3) |
+| `repaired` | Coverage and review pass with approved decisions. | [Restore the denial](https://github.com/123jsen/cloakspec-example/pull/3) |
 
 In a practice pull request, the template compares the proposed suite to base rules and the proposed observation to the base suite and baseline. Review edits to the workflow itself independently. Keep private fixtures and privileged credentials out of the template. For live checks, collect observations in a separate trusted job or use [two reviewed realm imports](permissions.md#compare-the-directory-sync-policy).
 
@@ -31,11 +31,13 @@ cloakspec coverage examples/directory-sync/suite.yaml --rules examples/directory
 cloakspec test examples/directory-sync
 ```
 
-The first command reports **2/2**. The project test repeats that check, then catches the unexpected delete permission and exits 1. Use just the second command for a local project. In a workflow using the packaged Action, run the first command as a separate blocking step if you require coverage. Install the CLI for that step. The Action uses a temporary executable and accepts no rules file.
+The first command reports **2/2**. The project test repeats that check, then catches the unexpected delete permission and exits 1. Use just the second command for a local project. In GitHub Actions, supply `rules` to run both checks in one step.
 
 ## Use the GitHub Action
 
-Use `123jsen/cloakspec@action-v1` on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action reads files already in the workspace. It downloads the Linux binary pinned by the Action revision into a temporary directory, runs an offline fixture review and removes the executable. The `action-v1` tag still uses v0.9.0-rc.4. The script on `main` uses v0.9.0-rc.5. It needs no token, Rust, Docker or running Keycloak. It trusts the published release assets.
+Use [CloakSpec for Keycloak](https://github.com/123jsen/cloakspec-action) on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action downloads the v0.9.0-rc.5 CLI once into a temporary directory and removes it when the step finishes. It trusts the published GitHub release. No Rust, Docker, extra token or running Keycloak server is required.
+
+Existing workflows using `123jsen/cloakspec@action-v1` can keep running with rc.4. To migrate, change the Action reference to `123jsen/cloakspec-action@v1` and keep the existing inputs. Add `rules` to check the approved suite. Add `proposed-suite` as well to check a pull request's suite against those same rules. Only the approved suite determines whether the recorded decisions pass.
 
 Copy the [directory sync files](https://123jsen.github.io/cloakspec/directory-sync.zip) into `examples/directory-sync` in a practice repository. Save the following as `.github/workflows/permissions.yml` on the trusted default branch. Choose **Run workflow** on that branch.
 
@@ -51,15 +53,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: 123jsen/cloakspec@action-v1
+      - uses: 123jsen/cloakspec-action@v1
         id: review
         with:
           suite: examples/directory-sync/suite.yaml
+          rules: examples/directory-sync/rules.yaml
           baseline: examples/directory-sync/baseline.json
           candidate: examples/directory-sync/candidate.json
 ```
 
-The first run fails with the same unexpected grant as the quickstart. The job summary includes these lines.
+The first run fails with the same unexpected grant as the quickstart. The job summary names the changed decision and shows how many required tests are present. To inspect the same change locally, use `cloakspec review` with `--markdown`. The CLI report includes these lines.
 
 ```text
     FAIL Directory sync [sync / fixture / access]
@@ -71,12 +74,14 @@ Repair the synthetic candidate as in the quickstart and rerun. To check an appro
 | Step output `result` | `exit-code` | Job behavior |
 |---|---|---|
 | `passed` | `0` | Continue. |
-| `regression` | `1` | Fail and show the affected cases in the step summary. |
+| `regression` | `1` | Fail and show coverage gaps or affected cases in the step summary. |
 | `incomplete` | `2` | Fail on missing or invalid inputs, download problems or an incomplete review. |
 
 For example, read `${{ steps.review.outputs.result }}` in a later step with `if: always()`. Treat missing outputs as incomplete. Keep the review step blocking. The summary includes labels and expectations from your suite. Use synthetic data.
 
-For untrusted pull requests, pin the Action to a reviewed commit. Fetch the suite, baseline and approvals from the trusted base revision and only the candidate data from the proposed revision. Use the [consumer workflow](../examples/ci/consumer.yml) as a reference for retrieving these files without executing the proposal. Never check out a pull request head in a privileged workflow.
+The Action also reports `coverage`, `gaps`, `failed-cases` and `changed-permissions`. A coverage gap stops the review, leaving case and decision counts empty. See [all outputs](https://github.com/123jsen/cloakspec-action#results).
+
+For untrusted pull requests, pin the Action to a reviewed commit. Fetch the suite, baseline, rules and approvals from the trusted base revision. Read only the candidate observations and optional proposed suite from the proposed revision. Follow the [two-checkout example](https://github.com/123jsen/cloakspec-example/blob/main/.github/workflows/permissions.yml). Never check out a pull request head in a privileged workflow.
 
 ## Rehearse the decision locally
 
