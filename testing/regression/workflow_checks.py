@@ -14,6 +14,7 @@ import unittest
 import yaml
 
 from testing.support.keycloak_versions import DEFAULT, VERSIONS, parse_registry
+from scripts.release.notices import license_texts
 from scripts.release.release_plan import plan, validate_ref, verify
 
 MANIFEST = (ROOT / "Cargo.toml").read_text()
@@ -24,6 +25,27 @@ RELEASE = WORKFLOWS["release"]["jobs"]
 
 
 class Checks(unittest.TestCase):
+    def test_vendored_license_texts(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            nested = root / "src" / "vendor"
+            nested.mkdir(parents=True)
+            (nested / "LICENSE").write_text("component terms")
+            with self.assertRaisesRegex(ValueError, "missing license"):
+                list(license_texts(root, "example 1"))
+            (root / "LICENSE").write_text("crate terms")
+            (nested / "notice.txt").write_text("credit")
+            (nested / "LICENSE-link").symlink_to(root / "LICENSE")
+            (nested / "README.md").write_text("other text")
+            self.assertEqual(list(license_texts(root, "example 1")), [
+                "example 1 / LICENSE\n\ncrate terms",
+                "example 1 / src/vendor/LICENSE\n\ncomponent terms",
+                "example 1 / src/vendor/notice.txt\n\ncredit",
+            ])
+            (nested / "notice.txt").write_text("  ")
+            with self.assertRaisesRegex(ValueError, "empty notice"):
+                list(license_texts(root, "example 1"))
+
     def test_version_registry(self):
         for text in ("", "1.0.0 unknown", "bad legacy", "1.0.0 legacy\n1.0.0 admin-scope",
                      "1.0.0 legacy\ninvalid", "1.0.0 legacy extra"):
