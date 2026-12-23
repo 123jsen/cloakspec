@@ -2,9 +2,9 @@ class Cloakspec < Formula
   desc "Regression test Keycloak permissions and token claims"
   homepage "https://github.com/123jsen/cloakspec"
   url "https://github.com/123jsen/cloakspec.git",
-      tag:      "v0.9.0-rc.5",
-      revision: "dc60f9e0cdd42b801faf1a89168ccec1c0eddc08"
-  version "0.9.0-rc.5"
+      tag:      "v1.0.1",
+      revision: "b582d67e36c74edb77e6edf8dd1b675ca63c0418"
+  version "1.0.1"
   license "Apache-2.0"
 
   depends_on "rust" => :build
