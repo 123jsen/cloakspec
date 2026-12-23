@@ -5,12 +5,12 @@ An access spec states what a user or service account may do. The suite is the YA
 ## Choose how to start
 
 - **Browser only.** [Run the GitHub template](ci.md#run-the-example-on-github) with the same two decisions.
-- **CloakSpec v0.9.0-rc.5 or later.** In an empty directory, run `cloakspec init --example directory-sync`, then `cd cloakspec-example`.
-- **Earlier release candidate.** For v0.9.0-rc.4, [download the example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip), extract it and open the directory containing `suite.yaml`.
+- **CloakSpec v1.0.1.** In an empty directory, run `cloakspec init --example directory-sync`, then `cd cloakspec-example`.
+- **ZIP archive.** To use the files without running `init`, [download the example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip), extract it and open the directory containing `suite.yaml`.
 
 ## Test a service account offline
 
-[Install CloakSpec](../README.md#install) and choose a starting point above. If you have the v0.9.0-rc.5 archive or a source checkout, you can also open `examples/directory-sync`. This test needs no environment variables, running server or container runtime.
+[Install CloakSpec](../README.md#install) and choose a starting point above. If you have the v1.0.1 archive or a source checkout, you can also open `examples/directory-sync`. This test needs no environment variables, running server or container runtime.
 
 Here is the [suite](../examples/directory-sync/suite.yaml). Permission suites declare an evaluator for Keycloak. Offline tests use the supplied decisions, so leave both environment variables unset.
 

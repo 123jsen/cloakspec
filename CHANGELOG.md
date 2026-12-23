@@ -1,5 +1,15 @@
 # CloakSpec changes
 
+## 1.0.1
+
+CloakSpec v1.0.1 is the first stable CLI release. The GitHub Action at `v1.0.1` runs the same CLI version.
+
+To try it offline, start in an empty directory. Run `cloakspec init --example directory-sync`, then `cd cloakspec-example` and `cloakspec test`. The test exits with code 1 because the proposed permissions let a read-only service delete users. Change the `delete` decision in `candidate.json` to `deny` and run `cloakspec test` again. It should pass.
+
+- [Check what stays compatible in 1.x](docs/compatibility.md#what-an-upgrade-should-preserve).
+- [Repeat a pull request check locally](docs/ci.md#reproduce-a-pull-request-check-locally), including the check for missing tests.
+- Native archives include license notices for components bundled inside dependencies.
+
 ## 0.9.0-rc.5
 
 - Large fixture reviews use less memory. CloakSpec now parses one case at a time and writes JSON directly from the evaluated results. JSON object keys can appear in a different order. Field names, array order and exit codes remain the same. See the [benchmarks](docs/benchmarks.md).

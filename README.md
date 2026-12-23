@@ -1,10 +1,10 @@
 # ![](docs/assets/cloakspec.svg) CloakSpec
 
-**Who gains or loses access when a Keycloak realm changes?** CloakSpec is a CLI for regression testing Keycloak permissions and token claims. It compares access for the users and service accounts in your YAML tests, even when their roles stay the same. A separate rules file lets you catch missing deny tests.
+**CloakSpec tests Keycloak permissions and token claims before you deploy a realm change.** It compares access for the users and service accounts in your YAML tests, even when their roles stay the same. A separate rules file lets you catch missing deny tests.
 
 [Install](#install) · [Try the example](docs/quickstart.md) · [Watch the terminal replay](https://123jsen.github.io/cloakspec/examples/terminal.html) · [Documentation](https://123jsen.github.io/cloakspec/) · [Benchmarks](docs/benchmarks.md) · [GitHub Actions](docs/ci.md)
 
-## What if someone deletes the deny test?
+## Catch a missing permission test
 
 The directory sync service may read users. It must never delete them. The [test case](examples/directory-sync/suite.yaml) covers both decisions.
 
@@ -14,7 +14,7 @@ permissions:
   - {resource_server: directory-api, resource: users, scope: delete, expect: deny}
 ```
 
-In an empty directory, run `cloakspec init --example directory-sync` to create the four example files. You can also extract the [example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip) and open the folder containing `suite.yaml`. Both paths work offline.
+In an empty directory, run `cloakspec init --example directory-sync` and then `cd cloakspec-example` to open the four example files. You can also extract the [example ZIP](https://123jsen.github.io/cloakspec/directory-sync.zip) and open the folder containing `suite.yaml`. Both paths work offline.
 
 ```sh
 cloakspec test
@@ -27,14 +27,16 @@ FAIL   Directory sync
        directory-api · users / delete · expected deny · observed allow
 ```
 
-**Remove the last line of `suite.yaml` and run the command again.** The remaining read check would pass on its own. CloakSpec first compares the suite with the [required permissions in `rules.yaml`](examples/directory-sync/rules.yaml). It stops the review and names the missing denial.
+**Remove the last line of `suite.yaml` and run the command again.** The read decision still matches. CloakSpec first compares the suite with the [required permissions in `rules.yaml`](examples/directory-sync/rules.yaml). It stops the review and names the missing denial.
 
 ```text
 1/2 required permission checks match the matrix. No policies executed.
   Directory sync · directory-api · users / delete · missing · required deny
 ```
 
-Both runs exit with code 1. [Repair the example](docs/quickstart.md), [evaluate two realm imports in Keycloak](#review-a-keycloak-realm-change) or [check enforcement in an application](docs/workflows.md#test-the-actual-login-and-application). In CI, keep `rules.yaml` on a trusted revision so a change cannot drop its own requirements.
+Both runs exit with code 1. Restore the `delete` line in `suite.yaml`. For this exercise, change the `delete` decision in `candidate.json` to `deny` and run `cloakspec test` again. Both checks should pass.
+
+[Follow the walkthrough](docs/quickstart.md), [evaluate two realm imports in Keycloak](#review-a-keycloak-realm-change) or [check enforcement in an application](docs/workflows.md#test-the-actual-login-and-application). In CI, keep `rules.yaml` on a trusted revision so a change cannot drop its own requirements.
 
 [![CLI checks](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/ci.yml)
 [![Keycloak compatibility](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/123jsen/cloakspec/actions/workflows/compatibility.yml)
@@ -42,7 +44,7 @@ Both runs exit with code 1. [Repair the example](docs/quickstart.md), [evaluate 
 
 **Try it on GitHub.** [Use the example template](https://github.com/123jsen/cloakspec-example/generate) or inspect a [grant](https://github.com/123jsen/cloakspec-example/pull/1), a [missing test](https://github.com/123jsen/cloakspec-example/pull/2) and the [repair](https://github.com/123jsen/cloakspec-example/pull/3). The offline workflow needs no local installation or Keycloak credentials.
 
-**How fast is a review?** In two [Linux benchmark runs](docs/benchmarks.md), the development build reviewed 20,000 recorded permissions for 10,000 accounts in 93 ms using 53 MiB of peak memory. A focused Python script was faster at that size. The report also compares CloakSpec, Python and Hurl against a running Keycloak server.
+**Review speed.** In two [Linux benchmark runs](docs/benchmarks.md), the development build reviewed 20,000 recorded permissions for 10,000 accounts in 93 ms using 53 MiB of peak memory. A focused Python script was faster at that size. The report also compares CloakSpec, Python and Hurl against a running Keycloak server.
 
 ## What CloakSpec checks
 
@@ -60,12 +62,12 @@ Both runs exit with code 1. [Repair the example](docs/quickstart.md), [evaluate 
 
 ## Install
 
-Choose a [v0.9.0-rc.5 release candidate](https://github.com/123jsen/cloakspec/releases/tag/v0.9.0-rc.5) binary. The CLI runs without Rust or Python. Use `uname -m` to check your processor.
+Choose a [CloakSpec v1.0.1](https://github.com/123jsen/cloakspec/releases/tag/v1.0.1) binary. The CLI runs without Rust or Python. Use `uname -m` to check your processor.
 
 | System | x86-64 | ARM64 |
 |---|---|---|
-| macOS | [Intel Mac](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-x86_64-apple-darwin.tar.gz) | [Apple silicon](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-aarch64-apple-darwin.tar.gz) |
-| Linux | [Intel or AMD](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-x86_64-unknown-linux-gnu-bookworm.tar.gz) | [ARM64](https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-aarch64-unknown-linux-gnu-bookworm.tar.gz) |
+| macOS | [Intel Mac](https://github.com/123jsen/cloakspec/releases/download/v1.0.1/cloakspec-1.0.1-x86_64-apple-darwin.tar.gz) | [Apple silicon](https://github.com/123jsen/cloakspec/releases/download/v1.0.1/cloakspec-1.0.1-aarch64-apple-darwin.tar.gz) |
+| Linux | [Intel or AMD](https://github.com/123jsen/cloakspec/releases/download/v1.0.1/cloakspec-1.0.1-x86_64-unknown-linux-gnu-bookworm.tar.gz) | [ARM64](https://github.com/123jsen/cloakspec/releases/download/v1.0.1/cloakspec-1.0.1-aarch64-unknown-linux-gnu-bookworm.tar.gz) |
 
 Extract your archive and open the extracted directory in a terminal. Run `./bin/cloakspec --version` to try it there, or install it for your account.
 
@@ -83,6 +85,7 @@ Start in an empty directory. The CLI creates a `cloakspec-example` folder with t
 
 ```sh
 cloakspec init --example directory-sync
+cd cloakspec-example
 cloakspec test
 ```
 
@@ -113,7 +116,7 @@ To verify that an application enforces the policy decisions, [send requests to a
 The [CloakSpec GitHub Action](https://github.com/123jsen/cloakspec-action) checks for missing tests and unexpected decisions in one step. Try it with the directory sync files in a trusted checkout.
 
 ```yaml
-- uses: 123jsen/cloakspec-action@v1
+- uses: 123jsen/cloakspec-action@v1.0.1
   with:
     suite: examples/directory-sync/suite.yaml
     rules: examples/directory-sync/rules.yaml
@@ -153,7 +156,7 @@ Review the [formula](https://github.com/123jsen/cloakspec/blob/main/Formula/cloa
 Use Git, Rust with Cargo and a C compiler. The [native checks](docs/compatibility.md#release-and-maintenance-checks) use Rust 1.94.1.
 
 ```sh
-git clone --branch v0.9.0-rc.5 --depth 1 https://github.com/123jsen/cloakspec.git
+git clone --branch v1.0.1 --depth 1 https://github.com/123jsen/cloakspec.git
 cd cloakspec
 cargo install --locked --path .
 cloakspec --version

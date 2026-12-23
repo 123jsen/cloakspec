@@ -40,9 +40,15 @@ The script builds the CLI unless you set `CLOAKSPEC_BIN` to a reviewed executabl
 
 ### What an upgrade should preserve
 
-Keep existing command names, documented aliases and valid YAML inputs working across patch releases. Test the combination of CLI, suite and action revision you deploy. A change that invalidates an existing policy or changes a verdict needs an explicit migration note and a version review. A release candidate can still change before the stable release.
+Beginning with v1.0.1, the full Action release tag matches the CLI release number. For example, `123jsen/cloakspec-action@v1.0.1` runs CLI `v1.0.1`. Compare `cloakspec --version` with the version in the job summary before you repeat a check locally. The `v1` tag can move. Pin a reviewed commit to keep the Action revision fixed.
 
-Use the [documented report format](cli.md#opt-in-permission-reports) for your command. Standard reviews and project reports use version 1. A live review with `--rules` returns version 2 with coverage and binding details. Check the version before reading the fields. Allow additional fields, reject unsupported versions and keep human diagnostic text out of automated decisions. Pin the [Action](ci.md) independently of the CLI and repeat both passing and failing cases when changing its revision.
+Throughout 1.x, existing documented CLI commands, flags and aliases will keep working. The CLI will continue to accept valid suites, rules, approvals and recorded observations. Exit codes and the Action's inputs and outputs keep their meanings.
+
+Within a JSON report version, existing fields keep their types and meanings. Programs that read reports should ignore extra fields and reject unsupported report versions. Human-readable messages and field order may change.
+
+A bug fix can change a verdict. The release notes will identify affected cases and explain how to repeat them. If an upgrade requires you to rewrite a valid test or change how you interpret an existing field, we will publish a new major version and a migration guide.
+
+Use the [documented report format](cli.md#opt-in-permission-reports) for your command. Standard reviews and project reports use version 1. A live review with `--rules` returns version 2 with coverage and binding details. Check the version before reading the fields. Repeat passing and failing cases when you upgrade the [Action](ci.md).
 
 ### Check a candidate
 

@@ -65,6 +65,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Stage the CLI from this checkout before public binaries exist
+        run: |
+          bin=$(python3 scripts/build_cli.py)
+          version=$("$bin" --version | cut -d' ' -f2)
+          name="cloakspec-$version-x86_64-unknown-linux-gnu-bookworm"
+          mkdir -p "$RUNNER_TEMP/$name/bin" "$RUNNER_TEMP/transport"
+          cp "$bin" "$RUNNER_TEMP/$name/bin/cloakspec"
+          tar -czf "$RUNNER_TEMP/current.tar.gz" -C "$RUNNER_TEMP" "$name"
+          printf '%s\n' '#!/bin/sh' 'cp "$RUNNER_TEMP/current.tar.gz" archive.tar.gz' > "$RUNNER_TEMP/transport/curl"
+          chmod +x "$RUNNER_TEMP/transport/curl"
+          echo "$RUNNER_TEMP/transport" >> "$GITHUB_PATH"
       - uses: ./
         id: allowed
         with:

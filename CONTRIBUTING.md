@@ -84,13 +84,27 @@ Run the [live checks](docs/compatibility.md#repeat-a-live-check) only with revie
 
 ## Rehearse a release
 
-The manual run installs the pinned v0.9.0-rc.4 source in a separate directory on each runner. It switches from that executable to the installed candidate and back, using the same permission project. Each must detect the grant, pass the repair, stop on a missing denial and reject malformed input without a verdict. To repeat this with two downloaded executables, run `python3 -m testing.e2e.upgrade --previous /path/to/old/cloakspec --binary /path/to/new/cloakspec` in a current checkout.
+The manual run installs the pinned v0.9.0-rc.5 source in a separate directory on each runner. It switches from that executable to the installed candidate and back, using the same permission project. Each must detect the grant, pass the repair, stop on a missing denial and reject malformed input without a verdict. To repeat this with two downloaded executables, run `python3 -m testing.e2e.upgrade --previous /path/to/old/cloakspec --binary /path/to/new/cloakspec` in a current checkout.
 
 From [Native builds and release draft](https://github.com/123jsen/cloakspec/actions/workflows/release.yml), choose **Run workflow** on `main`. This builds and installs all four native archives, then verifies their names, contents and executable architectures together. A manual run skips the release gates and creates no tag or draft. Download the individual archives from that run within seven days.
 
-For a release, the maintainer pushes a tag matching `v` followed by the version in `Cargo.toml`. Its commit must be on the history of `main`. The tag triggers fresh CLI, dependency, live and native checks. If all pass and the tag still points to the same commit, the workflow creates a GitHub draft with the four archives. Versions such as `0.9.0-rc.4` produce a prerelease draft. Review the notes, version and downloads before publishing manually. Cargo registry publishing stays disabled.
+### Prepare matching CLI and Action releases
 
-After publishing, update the four README links, Homebrew formula and Action download version together. The formula should select the release tag and its Git revision. In a clean Homebrew environment follow the README, then run `brew test 123jsen/tap/cloakspec`. The `action-v1` tag names the composite Action separately from CLI version tags. Review its compatibility before updating it.
+Use one version for both repositories. An Action at `v1.0.1` must run CLI `v1.0.1`. Even when only one component changes, give the pair a new patch version. Keep earlier tags in place so existing workflows still work.
+
+1. Update the CLI, the Action and their changelogs. Use the same version in the installation guides, the original adapter in `scripts/action/review.sh` and the standalone Action. Commit each repository separately.
+2. Pin the example workflow and its README to the Action commit. Commit those files.
+3. In a separate CLI commit, change only `Formula/cloakspec.rb`. Point it at the release tag and the preceding CLI commit. That preceding commit contains the source to tag.
+4. Put just the four native archives in `../bundles`. Run this command from the clean CLI checkout.
+
+```sh
+python3 -m scripts.release.pair --action ../cloakspec-action \
+  --example ../cloakspec-example --archives ../bundles --output ../drafts
+```
+
+The command checks the versions, source revisions and archives before writing two release drafts and a plan. For an earlier review of the text, omit `--archives`. The plan records whether you checked the archives. The manual **Check matching releases** workflow runs the same text review with the commit IDs you supply for the standalone Action and the example repository. Neither creates a tag or contacts the release API.
+
+When you are ready to publish, tag the CLI source commit on the history of `main`. The tag triggers fresh CLI, dependency, live and native checks. If they pass and the tag still points to the same commit, GitHub creates a draft with the four archives. Review the notes and downloads before publishing the CLI manually. Install the public CLI in a clean Homebrew environment and run `brew test 123jsen/tap/cloakspec`. Test the Action against those public binaries before releasing it under the same version.
 
 ## Preview the documentation
 

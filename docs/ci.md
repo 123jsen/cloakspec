@@ -22,6 +22,8 @@ Choose the review that matches your inputs.
 
 In a practice pull request, the template compares the proposed suite to base rules and the proposed observation to the base suite and baseline. Review edits to the workflow itself independently. Keep private fixtures and privileged credentials out of the template. For live checks, collect observations in a separate trusted job or use [two reviewed realm imports](permissions.md#compare-the-directory-sync-policy).
 
+The template starts with a passing `candidate.json`. The CLI quickstart uses the same decisions as the template’s `scenarios/unexpected.json`, so its first test fails.
+
 ## Check permission coverage in CI
 
 Use the [directory sync example](quickstart.md) in a trusted checkout under `examples/directory-sync`. With [CloakSpec installed](../README.md#install), start in the repository root.
@@ -35,9 +37,9 @@ The first command reports **2/2**. The project test repeats that check, then cat
 
 ## Use the GitHub Action
 
-Use [CloakSpec for Keycloak](https://github.com/123jsen/cloakspec-action) on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action downloads the v0.9.0-rc.5 CLI once into a temporary directory and removes it when the step finishes. It trusts the published GitHub release. No Rust, Docker, extra token or running Keycloak server is required.
+Use [CloakSpec for Keycloak](https://github.com/123jsen/cloakspec-action) on a GitHub-hosted Linux x86-64 or ARM64 runner. The Action downloads the v1.0.1 CLI once into a temporary directory and removes it when the step finishes. It trusts the published GitHub release. No Rust, Docker, extra token or running Keycloak server is required.
 
-Existing workflows using `123jsen/cloakspec@action-v1` can keep running with rc.4. To migrate, change the Action reference to `123jsen/cloakspec-action@v1` and keep the existing inputs. Add `rules` to check the approved suite. Add `proposed-suite` as well to check a pull request's suite against those same rules. Only the approved suite determines whether the recorded decisions pass.
+Existing workflows using `123jsen/cloakspec@action-v1` can keep running with rc.4. To migrate, change the Action reference to `123jsen/cloakspec-action@v1.0.1` and keep the existing inputs. Add `rules` to check the approved suite. Add `proposed-suite` as well to check a pull request's suite against those same rules. Only the approved suite determines whether the recorded decisions pass.
 
 Copy the [directory sync files](https://123jsen.github.io/cloakspec/directory-sync.zip) into `examples/directory-sync` in a practice repository. Save the following as `.github/workflows/permissions.yml` on the trusted default branch. Choose **Run workflow** on that branch.
 
@@ -53,7 +55,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: 123jsen/cloakspec-action@v1
+      - uses: 123jsen/cloakspec-action@v1.0.1
         id: review
         with:
           suite: examples/directory-sync/suite.yaml
@@ -82,6 +84,18 @@ For example, read `${{ steps.review.outputs.result }}` in a later step with `if:
 The Action also reports `coverage`, `gaps`, `failed-cases` and `changed-permissions`. A coverage gap stops the review, leaving case and decision counts empty. See [all outputs](https://github.com/123jsen/cloakspec-action#results).
 
 For untrusted pull requests, pin the Action to a reviewed commit. Fetch the suite, baseline, rules and approvals from the trusted base revision. Read only the candidate observations and optional proposed suite from the proposed revision. Follow the [two-checkout example](https://github.com/123jsen/cloakspec-example/blob/main/.github/workflows/permissions.yml). Never check out a pull request head in a privileged workflow.
+
+## Reproduce a pull request check locally
+
+Put the base revision in `approved/` and the pull request revision in `proposal/`. From their parent directory, run the commands below with the CLI version shown in the job summary. Each command runs only if the previous one passes. Both suites must satisfy the approved rules before CloakSpec checks the proposed decisions against the approved suite.
+
+```sh
+cloakspec coverage approved/suite.yaml --rules approved/rules.yaml &&
+cloakspec coverage proposal/suite.yaml --rules approved/rules.yaml &&
+cloakspec review approved/suite.yaml --before approved/baseline.json --after proposal/candidate.json --markdown
+```
+
+If the workflow uses `intent`, add `--intent approved/intent.yaml` to the last command. Omit the second command if the workflow omits `proposed-suite`. Without `rules`, run only the last command.
 
 ## Rehearse the decision locally
 

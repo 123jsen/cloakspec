@@ -58,11 +58,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Check out the published v0.9.0-rc.4 source for rollback
+      - name: Check out the published v0.9.0-rc.5 source for rollback
         if: github.event_name == 'workflow_dispatch'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 2456ae6105c70e0760d33b90369a011c711bbe05
+          ref: dc60f9e0cdd42b801faf1a89168ccec1c0eddc08
           path: target/previous-source
           persist-credentials: false
       - name: Install the previous CLI in an isolated prefix

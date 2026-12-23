@@ -185,20 +185,64 @@ class Checks(unittest.TestCase):
             self.assertIn(name, WORKFLOWS)
 
     def test_distribution_instructions(self):
-        # Published downloads and the source tap stay on the last release while
-        # the checkout prepares the next one.
+        # The tap pins the tagged source in a follow-up commit.
         readme = (ROOT / "README.md").read_text()
         formula = (ROOT / "Formula/cloakspec.rb").read_text()
         version, = re.findall(r'^  version "([0-9A-Za-z.-]+)"$', formula, re.MULTILINE)
         self.assertIn(f'tag:      "v{version}"', formula)
         self.assertRegex(formula, r'revision: "[0-9a-f]{40}"')
         self.assertIn("brew install 123jsen/tap/cloakspec", readme)
-        self.assertIn(f"version={version}", (ROOT / "scripts/action/review.sh").read_text().splitlines())
+        self.assertIn(f"version={TAG[1:]}", (ROOT / "scripts/action/review.sh").read_text().splitlines())
         for row in ROWS:
-            archive = row["archive"].replace(TAG[1:], version, 1)
-            self.assertIn(f"/releases/download/v{version}/{archive}", readme)
+            archive = row["archive"]
+            self.assertIn(f"/releases/download/{TAG}/{archive}", readme)
         for text in (readme, (ROOT / "docs/ci.md").read_text()):
-            self.assertIn("uses: 123jsen/cloakspec-action@v1", text)
+            self.assertIn(f"uses: 123jsen/cloakspec-action@{TAG}\n", text)
+
+    def test_pair_contract(self):
+        from scripts.release import pair
+        self.assertEqual(pair.check_cli(ROOT), (TAG, ROWS))
+        self.assertTrue(pair.notes(ROOT, TAG))
+        self.assertEqual(set(WORKFLOWS["pair"]["on"]), {"workflow_dispatch"})
+        self.assertNotIn("write", str(WORKFLOWS["pair"]))
+        self.assertIn("scripts.release.pair", str(WORKFLOWS["pair"]))
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def put(path, contents):
+                target = root / path
+                target.parent.mkdir(exist_ok=True, parents=True)
+                target.write_text(contents)
+            rev = "a" * 40
+            formula = f'  version "{TAG[1:]}"\n      tag: "{TAG}",\n      revision: "{rev}"'
+            pair.check_tap(formula, TAG, rev)
+            for stale in (formula.replace(TAG, "v0.0.1"), formula.replace(rev, "b" * 40),
+                          formula.replace("version", "old")):
+                with self.assertRaises(ValueError):
+                    pair.check_tap(stale, TAG, rev)
+            template = f"- uses: 123jsen/cloakspec-action@{rev} # {TAG}"
+            for path in ("README.md", ".github/workflows/permissions.yml"):
+                put(path, template)
+            pair.check_template(root, TAG, rev)
+            for tag, ref in [(TAG, "b" * 40), ("v0.0.1", rev)]:
+                with self.assertRaises(ValueError):
+                    pair.check_template(root, tag, ref)
+            put("review.py", f'VERSION = "{TAG[1:]}"\nraise Exception()')
+            put("README.md", f"uses: 123jsen/cloakspec-action@{TAG}\n[CLI](/releases/tag/{TAG})")
+            url = f"/releases/download/{TAG}/{ROWS[0]['archive']}"
+            for path in (".github/workflows/check.yml", "CONTRIBUTING.md"):
+                put(path, url)
+            pair.check_action(root, TAG)
+            for path, stale in (("review.py", 'VERSION = "0.0.1"'),
+                                ("README.md", "uses: 123jsen/cloakspec-action@main"),
+                                (".github/workflows/check.yml", url.replace(TAG, "v0.0.1"))):
+                old = (root / path).read_text()
+                put(path, stale)
+                with self.assertRaises(ValueError):
+                    pair.check_action(root, TAG)
+                put(path, old)
+            put("CHANGELOG.md", "# History\n\n## 0.0.1\n\nA previous release.")
+            with self.assertRaises(ValueError):
+                pair.notes(root, TAG)
 
     def test_package_targets(self):
         steps = RELEASE["package"]["steps"]

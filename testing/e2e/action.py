@@ -45,18 +45,10 @@ def main(binary):
                 for target in (label, arm):
                     archive.add(executable, arcname=f"{target}/bin/cloakspec")
 
-        # When the checkout is newer than the pinned release, only simulate
-        # its version banner. Run every actual review with the built CLI.
         local = subprocess.check_output([binary, "--version"], text=True).strip()
+        assert local == f"cloakspec {version}", (local, version)
+        bundle(binary)
         stub = work / "cloakspec"
-        if local == f"cloakspec {version}":
-            bundle(binary)
-        else:
-            stub.write_text(f'#!/bin/sh\nif [ "$1" = --version ]; then echo "cloakspec {version}"; '
-                            'else exec "$HOME/current" "$@"; fi\n')
-            stub.chmod(0o700)
-            (work / "current").symlink_to(binary)
-            bundle(stub)
         calls = 0
 
         def run(status, download=True, **extra):
@@ -96,7 +88,7 @@ def main(binary):
         step_example = example["jobs"]["review"]["steps"][-1]
         readme = (ROOT / "README.md").read_text()
         snippet, = yaml.safe_load(readme.split("```yaml", 2)[2].split("```", 1)[0])
-        assert step_example["uses"] == snippet["uses"] == "123jsen/cloakspec-action@v1"
+        assert step_example["uses"] == snippet["uses"] == f"123jsen/cloakspec-action@v{version}"
         assert step_example["with"] == snippet["with"]
         inputs = {"REVIEW_" + k.upper(): v.removeprefix("examples/")
                   for k, v in snippet["with"].items()}
